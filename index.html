@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a1628">
+  <meta name="description" content="KEV FUSION 2026 — Diagnostic automobile expert 2006-2027">
+  <title>KEV FUSION 2026 ULTIMATE</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- FOND ECG ANIMÉ -->
+  <canvas id="ecgCanvas" aria-hidden="true"></canvas>
+
+  <!-- ÉCRAN DE CONNEXION -->
+  <div id="loginScreen" class="screen active">
+    <div class="login-container">
+      <div class="login-logo">
+        <div class="logo-icon">⚡</div>
+        <h1>KEV FUSION 2026</h1>
+        <p class="subtitle">Diagnostic Expert · 2006 → 2027</p>
+      </div>
+
+      <!-- Mode Tiers -->
+      <div class="login-card" id="tierLogin">
+        <h3>🔑 Accès Tiers — Lecture Seule</h3>
+        <p class="hint">Consultation sur autorisation admin</p>
+        <div class="form-group">
+          <label>Votre prénom</label>
+          <input type="text" id="tierName" placeholder="Jean, Marie..." autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Code d'accès</label>
+          <input type="password" id="tierPassword" placeholder="••••••••" autocomplete="off">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="loginTier()">
+          Demander l'accès
+        </button>
+        <p id="tierStatus" class="status"></p>
+      </div>
+
+      <!-- Bouton Admin -->
+      <button class="btn btn-ghost" onclick="showAdminLogin()">
+        🔐 Espace Administrateur
+      </button>
+    </div>
+  </div>
+
+  <!-- ÉCRAN ADMIN LOGIN (Modal) -->
+  <div id="adminLoginModal" class="modal hidden">
+    <div class="modal-content">
+      <h2>🔒 Connexion Administrateur</h2>
+      <p class="hint">Accès requis à chaque lancement</p>
+      <div class="form-group">
+        <label>Mot de passe admin</label>
+        <input type="password" id="adminPassword" placeholder="••••••••" autocomplete="off" autofocus>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="hideAdminLogin()">Annuler</button>
+        <button class="btn btn-danger" onclick="loginAdmin()">Se connecter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION PRINCIPALE -->
+  <div id="mainApp" class="screen hidden">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="logo-mini">⚡</span>
+        <h2>KEV FUSION 2026</h2>
+      </div>
+      <div class="header-right">
+        <span id="userBadge" class="badge"></span>
+        <button id="adminBtn" class="btn btn-sm btn-icon hidden" onclick="openAdminPanel()">⚙️</button>
+        <button class="btn btn-sm btn-icon" onclick="toggleSync()" title="Synchroniser">🔄</button>
+        <button class="btn btn-sm btn-icon" onclick="logout()" title="Déconnexion">🚪</button>
+      </div>
+    </header>
+
+    <!-- Dashboard Stats -->
+    <div class="dashboard-stats">
+      <div class="stat-card">
+        <span class="stat-number" id="statBrands">—</span>
+        <span class="stat-label">Marques</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statModels">—</span>
+        <span class="stat-label">Modèles</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statEngines">—</span>
+        <span class="stat-label">Motorisations</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="statFaults">—</span>
+        <span class="stat-label">Fiches</span>
+      </div>
+    </div>
+
+    <!-- Purge Cache Indicator -->
+    <div id="cacheIndicator" class="cache-indicator">
+      <span class="pulse"></span>
+      Cache purgé · Session fraîche
+    </div>
+
+    <!-- Sélection Véhicule -->
+    <section class="section-card">
+      <h3>🚗 Sélection du véhicule</h3>
+      <div class="vehicle-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>1. Marque</label>
+            <select id="selectBrand" onchange="onBrandChange()">
+              <option value="">Choisir...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>2. Modèle</label>
+            <select id="searchModel" onchange="onModelChange()" disabled>
+              <option value="">Choisir d'abord une marque</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>3. Année</label>
+            <select id="selectYear" onchange="onYearChange()" disabled>
+              <option value="">Toutes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>4. Motorisation</label>
+            <select id="selectEngine" onchange="onEngineChange()" disabled>
+              <option value="">Choisir d'abord...</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="launchDiagnosis()" id="btnDiag" disabled>
+          🔬 Lancer le diagnostic corrélationnel
+        </button>
+      </div>
+    </section>
+
+    <!-- Résultats -->
+    <section class="section-card" id="resultsSection" style="display:none;">
+      <h3>📋 Résultats du diagnostic</h3>
+      <div id="resultsContent"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Base hors ligne · Dernière sync: <span id="lastSync">—</span></p>
+      <p class="footer-credits">KEV FUSION 2026 ULTIMATE v1.0 · Admin: Kevin83600</p>
+    </footer>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
