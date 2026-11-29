@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KEV FUSION 2026 — Administration</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="ecgCanvas" aria-hidden="true"></canvas>
+
+  <header class="app-header admin-header">
+    <div class="header-left">
+      <span class="logo-mini">⚙️</span>
+      <h2>Console Admin — KEV FUSION 2026</h2>
+    </div>
+    <div class="header-right">
+      <span class="badge badge-admin">ADMIN</span>
+      <button class="btn btn-sm" onclick="window.location.href='index.html'">← Retour</button>
+      <button class="btn btn-sm btn-danger" onclick="logoutAdmin()">Déconnexion</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <!-- Dashboard Stats -->
+    <div class="dashboard-stats">
+      <div class="stat-card stat-green">
+        <span class="stat-number" id="adminStatBrands">—</span>
+        <span class="stat-label">Marques</span>
+      </div>
+      <div class="stat-card stat-blue">
+        <span class="stat-number" id="adminStatModels">—</span>
+        <span class="stat-label">Modèles</span>
+      </div>
+      <div class="stat-card stat-orange">
+        <span class="stat-number" id="adminStatEngines">—</span>
+        <span class="stat-label">Motorisations</span>
+      </div>
+      <div class="stat-card stat-red">
+        <span class="stat-number" id="adminStatFaults">—</span>
+        <span class="stat-label">Fiches</span>
+      </div>
+    </div>
+
+    <!-- Gestion Tiers -->
+    <section class="admin-section">
+      <h3>👥 Gestionnaire Tiers — Accès temps réel</h3>
+      <div class="tier-controls">
+        <button class="btn btn-sm" onclick="filterTiers('all')">Tous</button>
+        <button class="btn btn-sm btn-success" onclick="filterTiers('pending')">⏳ En attente</button>
+        <button class="btn btn-sm btn-primary" onclick="filterTiers('approved')">✅ Autorisés</button>
+        <button class="btn btn-sm btn-warning" onclick="filterTiers('refused')">❌ Refusés</button>
+        <button class="btn btn-sm btn-danger" onclick="revokeAllTiers()">🚫 Tout révoquer</button>
+      </div>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Prénom</th>
+            <th>Date demande</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tierTableBody">
+          <tr><td colspan="4" class="empty">Aucun tiers enregistré</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Mises à jour -->
+    <section class="admin-section">
+      <h3>🔄 Mises à jour & Enrichissement massif</h3>
+      <div class="update-grid">
+        <div class="update-card">
+          <h4>⬇️ Mise à jour manuelle massive</h4>
+          <p>Import marques, modèles, motorisations, pannes, TSB, campagnes</p>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData()">
+          <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">📥 Importer JSON</button>
+          <button class="btn btn-success" onclick="exportData()">📤 Exporter base complète</button>
+        </div>
+        <div class="update-card">
+          <h4>📡 Diffusion aux tiers</h4>
+          <p>Palier actuel : <span id="palierCount">0</span></p>
+          <p>Dernière diffusion : <span id="lastBroadcast">—</span></p>
+          <button class="btn btn-warning" onclick="broadcastUpdate()">📡 Diffuser maintenant</button>
+        </div>
+        <div class="update-card">
+          <h4>⏰ MAJ auto tous les 30 jours</h4>
+          <p>Prochaine vérification : <span id="nextAutoUpdate">—</span></p>
+          <label><input type="checkbox" id="autoUpdateToggle" checked onchange="toggleAutoUpdate()"> Activer MAJ auto 30j</label>
+        </div>
+        <div class="update-card">
+          <h4>🧹 Purge & Réinitialisation</h4>
+          <p>Purger le cache, réinitialiser la base</p>
+          <button class="btn btn-warning" onclick="purgeCache()">🧹 Purger cache</button>
+          <button class="btn btn-danger" onclick="resetDatabase()">💣 Réinitialiser base</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gestion Fond d'écran -->
+    <section class="admin-section">
+      <h3>🖼️ Gestion Fond d'écran</h3>
+      <div class="wallpaper-controls">
+        <div class="wp-option">
+          <label>🎨 Fond ECG animé (par défaut)</label>
+          <select id="ecgColor" onchange="changeEcgColor()">
+            <option value="rainbow">Arc-en-ciel dynamique</option>
+            <option value="green">Vert médical</option>
+            <option value="red">Rouge cardiaque</option>
+            <option value="blue">Bleu océan</option>
+            <option value="water">Eau / Mer</option>
+          </select>
+        </div>
+        <div class="wp-option">
+          <label>🌊 Fond image personnalisée</label>
+          <input type="file" id="wpUpload" accept="image/*" onchange="uploadWallpaper()">
+          <button class="btn btn-sm" onclick="document.getElementById('wpUpload').click()">📤 Charger</button>
+          <button class="btn btn-sm btn-danger" onclick="removeWallpaper()">❌ Supprimer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ajout rapide -->
+    <section class="admin-section">
+      <h3>➕ Ajout rapide aux bases</h3>
+      <div class="add-grid">
+        <div class="add-card">
+          <h4>Marque</h4>
+          <input type="text" id="newBrandName" placeholder="Nom de la marque">
+          <select id="newBrandOrigin">
+            <option value="european">🇪🇺 Européenne</option>
+            <option value="asian">🌏 Asiatique</option>
+            <option value="american">🇺🇸 Américaine</option>
+            <option value="chinese">🇨🇳 Chinoise</option>
+          </select>
+          <button class="btn btn-primary" onclick="addBrand()">+ Ajouter</button>
+        </div>
+        <div class="add-card">
+          <h4>Fiche panne / TSB</h4>
+          <input type="text" id="newFaultTitle" placeholder="Titre">
+          <select id="newFaultType">
+            <option value="known">Panne connue</option>
+            <option value="recall">Rappel</option>
+            <option value="campaign">Campagne</option>
+            <option value="tsb">TSB / Bulletin</option>
+          </select>
+          <button class="btn btn-primary" onclick="addFault()">+ Ajouter</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if (!isAdmin()) { window.location.href = 'index.html'; }
+    else { initAdminPanel(); }
+  </script>
+</body>
+</html>
