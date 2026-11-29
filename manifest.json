@@ -1,7 +1,7 @@
 {
   "name": "KEV FUSION 2026 ULTIMATE",
   "short_name": "KEV FUSION",
-  "description": "Diagnostic automobile expert 2006-2027 — Pannes, Rappels, TSB, Motorisations corrélées",
+  "description": "Diagnostic expert 2006-2027 — Pannes, Rappels, TSB",
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
@@ -17,7 +17,6 @@
       "purpose": "any maskable"
     }
   ],
-  "permissions": ["offline-storage", "network-information"],
   "lang": "fr",
   "dir": "ltr"
 }
