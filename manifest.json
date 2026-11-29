@@ -1,0 +1,23 @@
+{
+  "name": "KEV FUSION 2026 ULTIMATE",
+  "short_name": "KEV FUSION",
+  "description": "Diagnostic automobile expert 2006-2027 — Pannes, Rappels, TSB, Motorisations corrélées",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a1628",
+  "theme_color": "#0a1628",
+  "categories": ["utilities", "productivity", "education"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='96' fill='%230a1628'/><text x='256' y='320' font-size='320' text-anchor='middle' fill='%23ffd700'>⚡</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "permissions": ["offline-storage", "network-information"],
+  "lang": "fr",
+  "dir": "ltr"
+}
