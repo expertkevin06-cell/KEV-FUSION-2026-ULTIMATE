@@ -3,25 +3,29 @@ const OFFLINE_URL = '/index.html';
 const DATA_CACHE = 'kev-data-v2';
 
 const PRECACHE_URLS = [
-  '/', '/index.html', '/admin.html',
-  '/styles.css', '/app.js', '/data.js', '/manifest.json'
+  '/',
+  '/index.html',
+  '/admin.html',
+  '/styles.css',
+  '/app.js',
+  '/data.js',
+  '/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {
   console.log('[SW] Installation');
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activation');
   event.waitUntil(
-    caches.keys().then(names =>
-      Promise.all(names.filter(name => name !== CACHE_NAME && name !== DATA_CACHE)
-        .map(name => caches.delete(name)))
-    )
+    caches.keys().then((names) => Promise.all(
+      names.filter((name) => name !== CACHE_NAME && name !== DATA_CACHE)
+           .map((name) => caches.delete(name))
+    ))
   );
   self.clients.claim();
 });
@@ -29,11 +33,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const fetchPromise = fetch(event.request).then(response => {
+    caches.match(event.request).then((cached) => {
+      const fetchPromise = fetch(event.request).then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       }).catch(() => {
@@ -45,15 +49,16 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'PURGE_CACHE') {
-    caches.delete(CACHE_NAME).then(() =>
-      caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS))
-    );
+  if (event.data && event.data.type === 'PURGE_CACHE') {
+    caches.delete(CACHE_NAME).then(() => caches.open(CACHE_NAME))
+      .then((cache) => cache.addAll(PRECACHE_URLS));
   }
 });
 
 self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'auto-update-30d') event.waitUntil(checkForUpdates());
+  if (event.tag === 'auto-update-30d') {
+    event.waitUntil(checkForUpdates());
+  }
 });
 
 async function checkForUpdates() {
