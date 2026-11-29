@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0a1628">
-  <meta name="description" content="KEV FUSION 2026 — Diagnostic expert 2006-2027">
+  <meta name="description" content="KEV FUSION 2026 — Diagnostic automobile expert 2005-2027">
   <title>KEV FUSION 2026 ULTIMATE</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- FOND ECG ANIMÉ -->
   <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
   <!-- ÉCRAN DE CONNEXION -->
@@ -19,7 +20,8 @@
       <div class="login-logo">
         <div class="logo-icon">⚡</div>
         <h1>KEV FUSION 2026</h1>
-        <p class="subtitle">Diagnostic Expert · 2006 → 2027</p>
+        <p class="subtitle">Diagnostic Expert · 2005 → 2027</p>
+        <p class="version-tag">v2.0 ULTIMATE · <span id="totalRecords">—</span> enregistrements</p>
       </div>
 
       <!-- Mode Tiers -->
@@ -33,7 +35,7 @@
         </div>
         <div class="form-group">
           <label>Code d'accès</label>
-          <input type="password" id="tierPassword" placeholder="" value=""
+          <input type="password" id="tierPassword" value="" placeholder=""
                  autocomplete="new-password" autocapitalize="off" autocorrect="off">
         </div>
         <button class="btn btn-primary btn-full" onclick="loginTier()">
@@ -48,14 +50,14 @@
     </div>
   </div>
 
-  <!-- MODAL ADMIN -->
+  <!-- MODAL ADMIN LOGIN -->
   <div id="adminLoginModal" class="modal hidden">
     <div class="modal-content">
       <h2>🔒 Connexion Administrateur</h2>
       <p class="hint">Accès requis à chaque lancement</p>
       <div class="form-group">
         <label>Mot de passe admin</label>
-        <input type="password" id="adminPassword" placeholder="" value=""
+        <input type="password" id="adminPassword" value="" placeholder=""
                autocomplete="new-password" autocapitalize="off" autocorrect="off">
       </div>
       <div class="modal-actions">
@@ -73,27 +75,28 @@
         <h2>KEV FUSION 2026</h2>
       </div>
       <div class="header-right">
-        <span id="userBadge" class="badge"></span>
-        <button id="adminBtn" class="btn btn-sm btn-icon hidden" onclick="openAdminPanel()">⚙️</button>
+        <span id="userBadge" class="badge hidden"></span>
+        <button id="adminBtn" class="btn btn-sm btn-icon hidden" onclick="openAdminPanel()" title="Dashboard admin">⚙️</button>
         <button class="btn btn-sm btn-icon" onclick="toggleSync()" title="Synchroniser">🔄</button>
         <button class="btn btn-sm btn-icon" onclick="logout()" title="Déconnexion">🚪</button>
       </div>
     </header>
 
+    <!-- Dashboard Stats -->
     <div class="dashboard-stats">
-      <div class="stat-card">
+      <div class="stat-card stat-green">
         <span class="stat-number" id="statBrands">—</span>
         <span class="stat-label">Marques</span>
       </div>
-      <div class="stat-card">
+      <div class="stat-card stat-blue">
         <span class="stat-number" id="statModels">—</span>
         <span class="stat-label">Modèles</span>
       </div>
-      <div class="stat-card">
+      <div class="stat-card stat-orange">
         <span class="stat-number" id="statEngines">—</span>
         <span class="stat-label">Motorisations</span>
       </div>
-      <div class="stat-card">
+      <div class="stat-card stat-red">
         <span class="stat-number" id="statFaults">—</span>
         <span class="stat-label">Fiches</span>
       </div>
@@ -101,12 +104,13 @@
 
     <div id="cacheIndicator" class="cache-indicator">
       <span class="pulse"></span>
-      Cache purgé · Session fraîche
+      Cache purgé · Session fraîche · Base <span id="baseDate">—</span>
     </div>
 
-    <!-- SÉLECTION VÉHICULE CORRÉLÉE -->
+    <!-- Sélection Véhicule -->
     <section class="section-card">
-      <h3>🚗 Sélection du véhicule (corrélation stricte)</h3>
+      <h3>🚗 Corrélation véhicule — sélection expert</h3>
+      <p class="hint-section">Corrélation stricte : Marque → Modèle → Année → Motorisation/Puissance</p>
       <div class="vehicle-form">
         <div class="form-row">
           <div class="form-group">
@@ -114,53 +118,72 @@
             <select id="selectBrand" onchange="onBrandChange()">
               <option value="">Choisir...</option>
             </select>
+            <span class="filter-hint" id="brandCount"></span>
           </div>
           <div class="form-group">
             <label>2. Modèle</label>
             <select id="searchModel" onchange="onModelChange()" disabled>
               <option value="">Choisir d'abord une marque</option>
             </select>
+            <span class="filter-hint" id="modelCount"></span>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>3. Année de production</label>
+            <label>3. Année production</label>
             <select id="selectYear" onchange="onYearChange()" disabled>
-              <option value="">Toutes les années</option>
+              <option value="">Toutes</option>
             </select>
+            <span class="filter-hint" id="yearCount"></span>
           </div>
           <div class="form-group">
-            <label>4. Motorisation / Puissance</label>
+            <label>4. Motorisation · Puissance</label>
             <select id="selectEngine" onchange="onEngineChange()" disabled>
               <option value="">Choisir d'abord...</option>
             </select>
+            <span class="filter-hint" id="engineCount"></span>
           </div>
         </div>
-        
-        <div id="engineDetails" class="engine-details hidden">
-          <div class="engine-info">
-            <span class="info-label">Cylindrée:</span> <span id="infoCapacity">—</span>
-            <span class="info-label">Code:</span> <span id="infoCode">—</span>
-            <span class="info-label">Énergie:</span> <span id="infoEnergy">—</span>
-            <span class="info-label">Production:</span> <span id="infoProduction">—</span>
-          </div>
-        </div>
-
+        <div id="selectedVehicleInfo" class="vehicle-info hidden"></div>
         <button class="btn btn-primary btn-full" onclick="launchDiagnosis()" id="btnDiag" disabled>
           🔬 Lancer le diagnostic corrélationnel
         </button>
       </div>
     </section>
 
-    <!-- RÉSULTATS -->
+    <!-- Recherche massive libre -->
+    <section class="section-card">
+      <h3>🔬 Recherche massive libre</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Rechercher (DTC, symptôme, marque, modèle, code moteur)</label>
+          <input type="text" id="freeSearch" placeholder="Ex: P0087, courroie humide, EcoBlue..." 
+                 autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="form-group" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-warning btn-full" onclick="freeMassiveSearch()">Rechercher massivement</button>
+        </div>
+      </div>
+      <div id="freeSearchResults" class="search-results hidden"></div>
+    </section>
+
+    <!-- Résultats -->
     <section class="section-card" id="resultsSection" style="display:none;">
       <h3>📋 Résultats du diagnostic</h3>
+      <div class="results-tabs">
+        <button class="tab active" onclick="showTab('all')">Tous</button>
+        <button class="tab" onclick="showTab('critical')">Critiques</button>
+        <button class="tab" onclick="showTab('recall')">Rappels</button>
+        <button class="tab" onclick="showTab('tsb')">TSB</button>
+        <button class="tab" onclick="showTab('known')">Pannes connues</button>
+        <button class="tab" onclick="showTab('campaign')">Campagnes</button>
+      </div>
       <div id="resultsContent"></div>
     </section>
 
     <footer class="app-footer">
-      <p>Base hors ligne · Dernière sync: <span id="lastSync">—</span></p>
-      <p class="footer-credits">KEV FUSION 2026 ULTIMATE v1.0 · Admin: Kevin83600</p>
+      <p>Base hors ligne · Dernière sync: <span id="lastSync">—</span> · Palier: <span id="palierCount">0</span></p>
+      <p class="footer-credits">KEV FUSION 2026 ULTIMATE v2.0 · Période 2005-2027</p>
     </footer>
   </div>
 
