@@ -4,14 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0a1628">
-  <meta name="description" content="KEV FUSION 2026 — Diagnostic automobile expert 2006-2027">
+  <meta name="description" content="KEV FUSION 2026 — Diagnostic expert 2006-2027">
   <title>KEV FUSION 2026 ULTIMATE</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- FOND ECG ANIMÉ -->
   <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
   <!-- ÉCRAN DE CONNEXION -->
@@ -29,11 +28,13 @@
         <p class="hint">Consultation sur autorisation admin</p>
         <div class="form-group">
           <label>Votre prénom</label>
-          <input type="text" id="tierName" placeholder="Jean, Marie..." autocomplete="off">
+          <input type="text" id="tierName" placeholder="Jean, Marie..." 
+                 autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         </div>
         <div class="form-group">
           <label>Code d'accès</label>
-          <input type="password" id="tierPassword" placeholder="••••••••" autocomplete="off">
+          <input type="password" id="tierPassword" placeholder="" value=""
+                 autocomplete="new-password" autocapitalize="off" autocorrect="off">
         </div>
         <button class="btn btn-primary btn-full" onclick="loginTier()">
           Demander l'accès
@@ -41,21 +42,21 @@
         <p id="tierStatus" class="status"></p>
       </div>
 
-      <!-- Bouton Admin -->
       <button class="btn btn-ghost" onclick="showAdminLogin()">
         🔐 Espace Administrateur
       </button>
     </div>
   </div>
 
-  <!-- ÉCRAN ADMIN LOGIN (Modal) -->
+  <!-- MODAL ADMIN -->
   <div id="adminLoginModal" class="modal hidden">
     <div class="modal-content">
       <h2>🔒 Connexion Administrateur</h2>
       <p class="hint">Accès requis à chaque lancement</p>
       <div class="form-group">
         <label>Mot de passe admin</label>
-        <input type="password" id="adminPassword" placeholder="••••••••" autocomplete="off" autofocus>
+        <input type="password" id="adminPassword" placeholder="" value=""
+               autocomplete="new-password" autocapitalize="off" autocorrect="off">
       </div>
       <div class="modal-actions">
         <button class="btn btn-ghost" onclick="hideAdminLogin()">Annuler</button>
@@ -66,7 +67,6 @@
 
   <!-- APPLICATION PRINCIPALE -->
   <div id="mainApp" class="screen hidden">
-    <!-- Header -->
     <header class="app-header">
       <div class="header-left">
         <span class="logo-mini">⚡</span>
@@ -80,7 +80,6 @@
       </div>
     </header>
 
-    <!-- Dashboard Stats -->
     <div class="dashboard-stats">
       <div class="stat-card">
         <span class="stat-number" id="statBrands">—</span>
@@ -100,15 +99,14 @@
       </div>
     </div>
 
-    <!-- Purge Cache Indicator -->
     <div id="cacheIndicator" class="cache-indicator">
       <span class="pulse"></span>
       Cache purgé · Session fraîche
     </div>
 
-    <!-- Sélection Véhicule -->
+    <!-- SÉLECTION VÉHICULE CORRÉLÉE -->
     <section class="section-card">
-      <h3>🚗 Sélection du véhicule</h3>
+      <h3>🚗 Sélection du véhicule (corrélation stricte)</h3>
       <div class="vehicle-form">
         <div class="form-row">
           <div class="form-group">
@@ -126,31 +124,40 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>3. Année</label>
+            <label>3. Année de production</label>
             <select id="selectYear" onchange="onYearChange()" disabled>
-              <option value="">Toutes</option>
+              <option value="">Toutes les années</option>
             </select>
           </div>
           <div class="form-group">
-            <label>4. Motorisation</label>
+            <label>4. Motorisation / Puissance</label>
             <select id="selectEngine" onchange="onEngineChange()" disabled>
               <option value="">Choisir d'abord...</option>
             </select>
           </div>
         </div>
+        
+        <div id="engineDetails" class="engine-details hidden">
+          <div class="engine-info">
+            <span class="info-label">Cylindrée:</span> <span id="infoCapacity">—</span>
+            <span class="info-label">Code:</span> <span id="infoCode">—</span>
+            <span class="info-label">Énergie:</span> <span id="infoEnergy">—</span>
+            <span class="info-label">Production:</span> <span id="infoProduction">—</span>
+          </div>
+        </div>
+
         <button class="btn btn-primary btn-full" onclick="launchDiagnosis()" id="btnDiag" disabled>
           🔬 Lancer le diagnostic corrélationnel
         </button>
       </div>
     </section>
 
-    <!-- Résultats -->
+    <!-- RÉSULTATS -->
     <section class="section-card" id="resultsSection" style="display:none;">
       <h3>📋 Résultats du diagnostic</h3>
       <div id="resultsContent"></div>
     </section>
 
-    <!-- Footer -->
     <footer class="app-footer">
       <p>Base hors ligne · Dernière sync: <span id="lastSync">—</span></p>
       <p class="footer-credits">KEV FUSION 2026 ULTIMATE v1.0 · Admin: Kevin83600</p>
