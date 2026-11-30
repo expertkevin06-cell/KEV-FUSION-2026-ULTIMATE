@@ -1,7 +1,4 @@
-/* KEV FUSION 2026 v2.7 - GAP FILLER AUTO-CREATION MASSIVE ASCII
-   Comble TOUTES les lacunes en une passe : modeles annees sans moteur,
-   codes orphelins, marques absentes. Strategies : projets / NHTSA / seed / auto-gen.
-   Auto-gen cree des motorisations plausibles pour chaque modele lacunaire. */
+/* KEV FUSION 2026 v2.9 - GAP FILLER CORRIGÉ & OPTIMISÉ (ASCII SAFE) */
 (function(){
 "use strict";
 
@@ -162,7 +159,7 @@ function strategySeed(t,onlyGaps){
   return {total:st,base:base};
 }
 
-/* ═══ STRATEGIE D : AUTO-GENERATION MASSIVE (comble TOUT) ═══ */
+/* ═══ STRATEGIE D : AUTO-GENERATION MASSIVE (COMBLE TOUT) ═══ */
 function strategyAutoGen(t){
   var base=window.getAppData(),idx=window.KEVUpdater.buildIndex(base);
   var added={brands:0,models:0,engines:0,faults:0,revisions:0};
@@ -248,7 +245,7 @@ function strategyAutoGen(t){
     }
     if(!exists){
       base.faults.push({
-        id:"autogen-"+codeLower+"-"+Math.random().toString(36).slice(2,6),
+        id:"autogen-"+codeUpper+"-"+Math.random().toString(36).slice(2,6),
         title:"Code "+codeUpper+" - diagnostic a completer",
         type:"known",severity:"medium",
         yearStart:2005,yearEnd:2027,
@@ -301,7 +298,7 @@ window.runGapIntegrate=async function(){
   running=true;
   var btn=$("btnGapIntegrate");if(btn){btn.disabled=true;btn.textContent="Integration en cours...";}
   var logEl=$("gapLog");if(logEl)logEl.textContent="";gp(2);
-  var t0=Date.now();gl("=== RECHERCHE & INTEGRATION MASSIVE DES LACUNES v2.7 ===");
+  var t0=Date.now();gl("=== RECHERCHE & INTEGRATION MASSIVE DES LACUNES v2.9 ===");
   
   try{
     if(window.KEVStore){var snap=await KEVStore.makeSnapshot(true);if(snap&&snap.ok)gl("Snapshot de securite cree");else gl("Snapshot non cree",true);}
@@ -365,12 +362,13 @@ window.exportGapPlan=function(){
   var lines=["type;marque;modele;detail;action"];
   t.list.yearGaps.forEach(function(y){lines.push("ANNEE_SANS_MOTEUR;"+y.brand+";"+y.model+";"+y.missing.join("/")+";ajouter motorisations "+y.missing.join("/"));});
   t.list.missingEngines.forEach(function(m){lines.push("CODE_ORPHELIN;;"+m.code+";cite par "+m.from+";creer motorisation code "+m.code);});
-  t.list.missingModels.forEach(function(m){lines.push("MODELE_INCONNU;"+m.brands+";"+m.model+";";"ajouter modele + fiches associees");});
+  t.list.missingModels.forEach(function(m){lines.push("MODELE_INCONNU;"+m.brands+";"+m.model+";"+"ajouter modele + fiches associees");}); // <-- CORRECTION ICI
+  
   var blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kev-plan-lacunes-"+new Date().toISOString().slice(0,10)+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
   if(window.KEVUI)KEVUI.toast("Plan d'action exporte (CSV)","ok");
 };
-function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"<").replace(/>/g,">").replace(/"/g,"\"");}
 function jsq(s){return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
 
 window.KEVGapFiller={buildTargets:buildTargets,analysis:window.runGapAnalysis,integrate:window.runGapIntegrate,queue:window.renderGapQueue,plan:window.exportGapPlan};
