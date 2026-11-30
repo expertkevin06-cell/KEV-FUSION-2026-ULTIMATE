@@ -1,6 +1,6 @@
-/* KEV FUSION 2026 v2.5 - CORRELATION ENGINE (ASCII SAFE)
-   Auto-verrification des pannes selon marque / modele / motorisation
-   Detection des lacunes catalogue 2021-2027 */
+/* KEV FUSION 2026 v3.7 - CORRELATION ENGINE STRICT
+   Regle : Modele Electrique => Seulement Motorisations Electriques autorisées.
+   Interdit d'associer un code Diesel/Essence a un modele purement EV. */
 (function(){
 "use strict";
 
