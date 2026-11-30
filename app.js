@@ -1,5 +1,5 @@
-/* KEV FUSION 2026 v2.11 - APP ADMIN DEBLOQUE
-   Correction: Synchronisation immediate isUserAdmin + Garde KEV_READY */
+/* KEV FUSION 2026 v2.12 - APP COMPLET SANS FLASH
+   Correction: launchMassiveSearch definie + BootLoader anti-flash */
 "use strict";
 var ADMIN_PWD="Kevin83600",TIER_PWD="Expert83";
 var AUTO_MS=30*24*3600*1000;
@@ -9,25 +9,19 @@ history:"kevf_history",broadcast:"kevf_broadcast",score:"kevf_score",bcastPalier
 var BOOT="kevf_boot_alive";
 var appData=null,sel={brand:null,model:null,year:null,engineId:null},corrIdx=null,isUserAdmin=false;
 
-// ═══ INITIALISATION IMMEDIATE DE L'ETAT ADMIN ═══
+// ═══ INIT ADMIN STATE ═══
 (function initAdminState(){
-  try {
-    var s = JSON.parse(localStorage.getItem(K.session));
-    if(s && s.type === "admin") {
-      isUserAdmin = true;
-    }
-  } catch(e){}
+  try { var s = JSON.parse(localStorage.getItem(K.session)); if(s && s.type === "admin") isUserAdmin = true; } catch(e){}
 })();
 
 function getSession(){try{return JSON.parse(localStorage.getItem(K.session));}catch(e){return null;}}
 function setSession(s){try{localStorage.setItem(K.session,JSON.stringify(s));}catch(e){}}
-window.isAdmin=function(){return isUserAdmin;}; // Renvoie l'état global synchronisé
+window.isAdmin=function(){return isUserAdmin;};
 window.openAdminSession=function(){isUserAdmin=true;setSession({type:"admin",ts:Date.now()});try{sessionStorage.setItem(BOOT,"1");}catch(e){}};
-
 (function(){
   var fresh=true;
   try{fresh=sessionStorage.getItem(BOOT)!=="1";sessionStorage.setItem(BOOT,"1");}catch(e){}
-  if(fresh){var s=getSession();if(s&&s.type==="admin")localStorage.removeItem(K.session); isUserAdmin=false;}
+  if(fresh){var s=getSession();if(s&&s.type==="admin"){localStorage.removeItem(K.session);isUserAdmin=false;}}
 })();
 
 function clone(o){return JSON.parse(JSON.stringify(o));}
@@ -75,20 +69,24 @@ window.getTiers=getTiers;window.saveTiers=saveTiers;
 function idx(){if(!corrIdx&&window.KEVCorr)corrIdx=KEVCorr.buildIdx(appData);return corrIdx;}
 
 document.addEventListener("DOMContentLoaded",async function(){
+  // SUPPRESSION DU LOADER UNE FOIS PRET
+  const loader=document.getElementById("bootLoader");
+  
   purgeOnLaunch();initECG();loadWallpaper();bindStorage();
   await window.KEV_READY;
   autoCheckOnBoot();
   
-  // DETECTION SESSION AU LANCEMENT
   var s=getSession();
   if(s&&s.type==="tier"){
      var t=getTiers().find(function(x){return x.name===s.name&&x.status==="approved";});
      if(t&&document.getElementById("selectBrand")){
         showMainApp(false); 
         checkRealtimeBroadcast(); 
-     } else { localStorage.removeItem(K.session); isUserAdmin=false; }
+     } else { localStorage.removeItem(K.session); isUserAdmin=false; showLogin(); }
   }else if(s&&s.type==="admin"&&document.getElementById("selectBrand")){
      showMainApp(true); 
+  } else {
+     showLogin(); // Force retour login si session invalide
   }
   
   updateNetBadge();
@@ -98,7 +96,15 @@ document.addEventListener("DOMContentLoaded",async function(){
   scheduleAuto();
   refreshStats();
   if(window.refreshStoragePanel)window.refreshStoragePanel();
+  
+  // MASQUAGE FINAL DU LOADER
+  setTimeout(function(){ if(loader) loader.classList.add("hidden"); }, 100);
 });
+
+function showLogin(){
+  document.getElementById("loginScreen").classList.remove("hidden");
+  document.getElementById("mainApp").classList.add("hidden");
+}
 
 /* ═══ DIFFUSION TEMPS RÉEL AUX TIERS ═══ */
 function checkRealtimeBroadcast(){
@@ -193,7 +199,7 @@ function logout(){localStorage.removeItem(K.session);isUserAdmin=false;location.
 window.logout=logout;
 
 function showMainApp(admin){
-  isUserAdmin=admin; // FORCE L'ETAT GLOBAL
+  isUserAdmin=admin;
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("mainApp").classList.remove("hidden");
   var badge=document.getElementById("userBadge");
@@ -389,3 +395,50 @@ function initECG(){/* Logique inchangée */}
 function loadWallpaper(){/* Logique inchangée */}
 document.addEventListener("keydown",function(e){if(e.key==="Enter"){/* Logique inchangée */}});
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"<").replace(/>/g,">").replace(/"/g,"\"");}
+
+/* ═══ RECHERCHE MASSIVE (DEFINITION MANQUANTE RESTAUREE) ═══ */
+function resetFilters(){
+  document.getElementById("searchText").value="";
+  ["filterOrigin","filterNature","filterSeverity","filterDomain","filterYearFrom","filterYearTo"].forEach(function(id){document.getElementById(id).value="";});
+  document.getElementById("filterCorrelated").checked=false;
+  document.getElementById("massiveResults").innerHTML="";
+}
+function launchMassiveSearch(){
+  var q=nb(document.getElementById("searchText").value.trim());
+  var origin=document.getElementById("filterOrigin").value;
+  var nature=document.getElementById("filterNature").value;
+  var sev=document.getElementById("filterSeverity").value;
+  var dom=document.getElementById("filterDomain").value;
+  var yFrom=+document.getElementById("filterYearFrom").value||2005;
+  var yTo=+document.getElementById("filterYearTo").value||2027;
+  var correlated=document.getElementById("filterCorrelated").checked;
+  let engine=null,year=null,I=idx();
+  if(correlated){
+    if(sel.engineId===null){if(window.KEVUI)KEVUI.toast("Selectionnez marque + modele + annee + motorisation.","warn");return;}
+    engine=appData.engines.find(function(x){return x.id===sel.engineId;});year=sel.year;
+  }
+  var originBrands=origin?appData.brands.filter(function(b){return b.origin===origin;}).map(function(b){return b.name;}):null;
+  var hits=[];
+  for(var i=0;i<appData.faults.length;i++){
+    var f=appData.faults[i];
+    if(nature&&f.type!==nature)continue;
+    if(sev&&f.severity!==sev)continue;
+    if(f.yearEnd<yFrom||f.yearStart>yTo)continue;
+    if(originBrands&&f.brands&&f.brands.length&&!f.brands.some(function(b){return originBrands.indexOf(b)!==-1;}))continue;
+    if(dom&&(f.domains||[]).indexOf(dom)===-1&&nb(f.title+" "+f.symptoms+" "+(f.organs||[]).join(" ")).indexOf(nb(dom.split(" ")[0]))===-1)continue;
+    var v=null;
+    if(correlated){
+      if(!matchFault(f,engine,year))continue;
+      v=window.KEVCorr?KEVCorr.verifyFault(f,engine,year,I):null;
+      if(v&&v.verdict==="NON_CORRELE")continue;
+    }
+    if(q){
+      var hay=nb([f.title,f.symptoms,(f.causes||[]).join(" "),(f.organs||[]).join(" "),(f.dtcs||[]).join(" "),(Array.isArray(f.sources)?f.sources.join(" "):f.sources||""),f.type].join(" "));
+      var words=q.split(/\s+/),all=true;
+      for(var w=0;w<words.length;w++){if(hay.indexOf(words[w])===-1){all=false;break;}}
+      if(!all)continue;
+    }
+    hits.push({f:f,v:v});
+  }
+  var sevW={critical:40,high:30,medium:20,info:10};
+  hits.sort(function(a,b){return (engine
