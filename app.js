@@ -1,4 +1,4 @@
-/* KEV FUSION 2026 v3.6 - APP AVEC PLAN ENTRETIEN MASSIF CORRELE */
+/* KEV FUSION 2026 v3.6 - APP COMPLET + PLAN ENTRETIEN MASSIF */
 "use strict";
 var ADMIN_PWD="Kevin83600",TIER_PWD="Expert83";
 var K={session:"kevf_session",tiers:"kevf_tiers",palier:"kevf_palier",
@@ -13,6 +13,7 @@ function safeSet(id,val){var el=$(id);if(el)el.value=val;}
 function safeText(id,text){var el=$(id);if(el)el.textContent=text;}
 function nb(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
 function clone(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return {};}}
+function fmtKm(n){return n.toLocaleString("fr-FR")+" km";}
 
 /* ═══ SESSION & BOOT ═══ */
 function getSession(){try{return JSON.parse(localStorage.getItem(K.session));}catch(e){return null;}}
@@ -36,7 +37,7 @@ window.KEV_READY=(async function(){
       appData=stored;
       var fresh=window.KEV_FUSION_DATA;
       if(fresh&&fresh.version!==stored.version){
-        ["brands","models","engines","faults"].forEach(function(key){
+        ["brands","models","engines","faults","revisions"].forEach(function(key){
           if(!appData[key])appData[key]=[];
           (fresh[key]||[]).forEach(function(item){
             var exists=false;
@@ -46,6 +47,7 @@ window.KEV_READY=(async function(){
               else if(key==="models"&&a.brand===b.brand&&a.name===b.name)exists=true;
               else if(key==="engines"&&a.brand===b.brand&&a.model===b.model&&a.code===b.code&&a.power===b.power)exists=true;
               else if(key==="faults"&&a.title===b.title&&a.type===b.type)exists=true;
+              else if(key==="revisions"&&a.organe===b.organe&&(a.family===b.family||!a.family&&!b.family))exists=true;
             }
             if(!exists)appData[key].push(item);
           });
@@ -81,7 +83,7 @@ document.addEventListener("DOMContentLoaded",async function(){
   var s=getSession();
   if(s&&s.type==="tier"){
     var t=getTiers().find(function(x){return x.name===s.name&&x.status==="approved";});
-    if(t&&$( "selectBrand")){showMainApp(false);}
+    if(t&&$("selectBrand")){showMainApp(false);}
     else{localStorage.removeItem(K.session);}
   }else if(s&&s.type==="admin"&&$("selectBrand")){
     showMainApp(true);
@@ -93,7 +95,6 @@ document.addEventListener("DOMContentLoaded",async function(){
   if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
   refreshStats();
   if(window.refreshStoragePanel)window.refreshStoragePanel();
-  
   setTimeout(initMassiveFilters, 100);
 });
 
@@ -181,7 +182,7 @@ function populateBrands(){
   });
 }
 
-/* ═══ CASCADE VEHICULE (AVEC DATES MODELE) ═══ */
+/* ═══ CASCADE VEHICULE ═══ */
 function enginesOf(b,m){return (appData.engines||[]).filter(function(e){return e.brand===b&&(!m||e.model===m);});}
 function getModelYears(brand,model){
   var es=enginesOf(brand,model);
@@ -196,7 +197,7 @@ function onBrandChange(){
   if(sm){sm.innerHTML='<option value="">—</option>';sm.disabled=!sel.brand;}
   if(sy){sy.innerHTML='<option value="">—</option>';sy.disabled=true;}
   if(se){se.innerHTML='<option value="">—</option>';se.disabled=true;}
-  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();
+  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();hideMaintenance();
   if(!sel.brand)return;
   var models=[],seen={};
   enginesOf(sel.brand).forEach(function(e){if(e.model&&!seen[nb(e.model)]){seen[nb(e.model)]=true;models.push(e.model);}});
@@ -211,7 +212,7 @@ function onModelChange(){
   sel.model=$("selectModel")?$("selectModel").value:null;sel.year=null;sel.engineId=null;
   var sy=$("selectYear"),se=$("selectEngine");
   if(se){se.innerHTML='<option value="">—</option>';se.disabled=true;}
-  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();
+  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();hideMaintenance();
   if(!sel.model){if(sy)sy.disabled=true;return;}
   var es=enginesOf(sel.brand,sel.model),years={},sorted=[];
   es.forEach(function(e){for(var y=e.y1;y<=e.y2;y++)years[y]=true;});
@@ -228,7 +229,7 @@ function onModelChange(){
 function onYearChange(){
   var yv=$("selectYear")?$("selectYear").value:null;sel.year=yv?+yv:null;sel.engineId=null;
   var se=$("selectEngine");if(se)se.innerHTML='<option value="">—</option>';
-  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();
+  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();hideMaintenance();
   if(!sel.year){if(se)se.disabled=true;return;}
   var es=enginesOf(sel.brand,sel.model).filter(function(e){return sel.year>=e.y1&&sel.year<=e.y2;}).sort(function(a,b){return a.power-b.power;});
   if(se){
@@ -241,7 +242,7 @@ function onYearChange(){
 function onEngineChange(){
   var v=$("selectEngine")?$("selectEngine").value:null;sel.engineId=v!==""?+v:null;
   var btn=$("btnDiag");if(btn)btn.disabled=sel.engineId===null;
-  if(sel.engineId===null){hideVehicleInfo();return;}
+  if(sel.engineId===null){hideVehicleInfo();hideMaintenance();return;}
   var e=(appData.engines||[]).find(function(x){return x.id===sel.engineId;});
   var vi=$("vehicleInfo");if(vi&&e){
     vi.classList.remove("hidden");
@@ -249,8 +250,9 @@ function onEngineChange(){
   }
 }
 function hideVehicleInfo(){var v=$("vehicleInfo");if(v)v.classList.add("hidden");}
+function hideMaintenance(){var m=$("maintenanceSection");if(m)m.classList.add("hidden");}
 
-/* ═══ DIAGNOSTIC ═══ */
+/* ═══ DIAGNOSTIC & ENTRETIEN ═══ */
 function matchFault(f,e,y){
   if(!f||!e)return false;
   if(f.yearStart&&y<f.yearStart)return false;if(f.yearEnd&&y>f.yearEnd)return false;
@@ -271,11 +273,169 @@ function launchDiagnosis(){
   var hits=[];
   (appData.faults||[]).forEach(function(f){if(matchFault(f,e,sel.year))hits.push(f);});
   hits.sort(function(a,b){return scoreF(b)-scoreF(a);});
-  renderResults(e,hits);
-  generateMaintenancePlan(e); // <-- NOUVEAU : Génération du plan d'entretien
-  pushHistory(e,hits.length);
+  
+  // Génération du plan d'entretien
+  generateMaintenancePlan(e);
+  
+  renderResults(e,hits);pushHistory(e,hits.length);
   if(window.KEVUI)KEVUI.toast(hits.length+" fiche(s)","ok",null,2000);
 }
+
+/* ═══ MOTEUR DE PLAN D'ENTRETIEN MASSIF (0 -> 200k km) ═══ */
+function generateMaintenancePlan(engine){
+  if(!engine)return;
+  var sec=$("maintenanceSection");
+  if(sec)sec.classList.remove("hidden");
+  var content=$("maintenanceContent");
+  if(!content)return;
+
+  var energy = engine.energy || "Essence";
+  var isEV = energy === "Electrique";
+  var isHybrid = energy === "Hybride" || energy === "PHEV";
+  var isDiesel = energy === "Diesel";
+  
+  // Base intervals standard (km)
+  var intervals = {
+    oilChange: isDiesel ? 20000 : (isHybrid ? 15000 : 15000),
+    airFilter: 30000,
+    fuelFilter: isDiesel ? 60000 : 90000,
+    sparkPlugs: isDiesel ? 0 : 90000, // Iridium
+    timingBelt: 120000, // Ou chaîne si specified in notes
+    coolant: 60000,
+    brakeFluid: 40000,
+    cabinFilter: 20000,
+    transmissionOil: isHybrid ? 80000 : 100000,
+    diffOil: 120000,
+    batteryHVCheck: isEV ? 40000 : 0,
+    battery12VCheck: 20000
+  };
+
+  // Vérifier les révisions constructeurs spécifiques
+  var customRevs = [];
+  if(appData.revisions && appData.revisions.length){
+    appData.revisions.forEach(function(r){
+      if((!r.brands || !r.brands.length || r.brands.indexOf(engine.brand)!==-1) &&
+         (!r.family || new RegExp(r.family,"i").test(engine.code+" "+engine.displacement))){
+        customRevs.push(r);
+      }
+    });
+  }
+
+  // Fonction helper pour obtenir l'intervalle effectif
+  function getInt(type, defaultVal){
+    var rev = customRevs.find(function(r){ return r.organe.toLowerCase().indexOf(type.toLowerCase())!==-1; });
+    if(rev && rev.newKm > 0) return rev.newKm;
+    return defaultVal;
+  }
+
+  var rows = [];
+  var maxKm = 200000;
+
+  // 1. Vidange / Huile Moteur
+  if(!isEV){
+    var oilInt = getInt("huile", intervals.oilChange);
+    for(var k=oilInt; k<=maxKm; k+=oilInt){
+      rows.push({op:"Vidange huile moteur + filtre", km:k, note:"Norme constructeur", critical:false});
+    }
+  }
+
+  // 2. Filtres Air & Carburant
+  var airInt = getInt("air", intervals.airFilter);
+  for(var ka=airInt; ka<=maxKm; ka+=airInt){
+    rows.push({op:"Remplacement filtre à air", km:ka, note:"Contrôle visuel entre temps", critical:false});
+  }
+  
+  if(!isEV){
+    var fuelInt = getInt("carburant", intervals.fuelFilter);
+    for(var kf=fuelInt; kf<=maxKm; kf+=fuelInt){
+      rows.push({op:"Remplacement filtre carburant", km:kf, note:isDiesel?"Spécifique Diesel":"Standard", critical:false});
+    }
+  }
+
+  // 3. Bougies (Essence/Hybride)
+  if(!isDiesel && !isEV){
+    var plugInt = getInt("bougie", intervals.sparkPlugs);
+    if(plugInt > 0){
+      for(var kp=plugInt; kp<=maxKm; kp+=plugInt){
+        rows.push({op:"Remplacement bougies d'allumage", km:kp, note:"Iridium longue durée", critical:false});
+      }
+    }
+  }
+
+  // 4. Distribution
+  var distInt = getInt("distribution", intervals.timingBelt);
+  if(distInt > 0){
+     // Souvent unique ou double
+     rows.push({op:"Contrôle/Réglage Distribution", km:distInt, note:"Courroie humide ou Chaîne ?", critical:true});
+     if(distInt*2 <= maxKm) rows.push({op:"Second contrôle Distribution", km:distInt*2, note:"Surveillance usure", critical:false});
+  }
+
+  // 5. Liquides (Refroidissement, Frein, Boîte)
+  var coolInt = getInt("refroidissement", intervals.coolant);
+  for(var kc=coolInt; kc<=maxKm; kc+=coolInt){
+    rows.push({op:"Remplacement liquide refroidissement", km:kc, note:"Purge système obligatoire", critical:false});
+  }
+
+  var brakeInt = getInt("frein fluide", intervals.brakeFluid);
+  for(var kb=brakeInt; kb<=maxKm; kb+=brakeInt){
+    rows.push({op:"Remplacement liquide de frein", km:kb, note:"Hygroscopique - Changement impératif", critical:true});
+  }
+
+  var transInt = getInt("boite vitesse", intervals.transmissionOil);
+  if(transInt > 0){
+    for(var kt=transInt; kt<=maxKm; kt+=transInt){
+      rows.push({op:"Huile boîte de vitesses (Auto/BVA)", km:kt, note:"Selon type BVA", critical:false});
+    }
+  }
+
+  // 6. Spécifiques EV/Hybride
+  if(isEV || isHybrid){
+    var hvInt = getInt("batterie hv", intervals.batteryHVCheck);
+    if(hvInt > 0){
+      for(var kh=hvInt; kh<=maxKm; kh+=hvInt){
+        rows.push({op:"Diagnostic SOH Batterie HV", km:kh, note:"Lecture BMS + équilibre cellules", critical:true});
+      }
+    }
+    rows.push({op:"Inspection Câbles Orange HV", km:40000, note:"Visuel + thermographie", critical:true});
+  }
+
+  // 7. Fréquences Fixes & Contrôles Visuels
+  rows.push({op:"Contrôle Plaquettes/Ferrets Freins", km:20000, note:"À chaque révision", critical:false, repeat:true});
+  rows.push({op:"Rotation Pneus / Géométrie", km:20000, note:"Usure irrégulière ?", critical:false, repeat:true});
+  rows.push({op:"Test Batterie 12V (CCA)", km:20000, note:"Démarrage & Électronique", critical:!isEV, repeat:true});
+  rows.push({op:"Filtre Habitacle (Clim)", km:20000, note:"Qualité air cabine", critical:false, repeat:true});
+  rows.push({op:"Contrôle Suspension/Ammortisseurs", km:60000, note:"Bruits, confort", critical:false});
+  rows.push({op:"Contrôle Direction/Cardans", km:80000, note:"Jeux, soufflets", critical:false});
+
+  // Tri chronologique
+  rows.sort(function(a,b){return a.km - b.km;});
+
+  // Rendu HTML
+  var html = '<div class="maint-header"><h4>🧰 Plan d\'Entretien Préventif : '+esc(engine.brand+' '+engine.model)+' ('+energy+')</h4>'+
+             '<p class="hint">Basé sur les normes atelier et les révisions constructeur détectées. Jusqu\'à 200 000 km.</p></div>';
+  
+  html += '<table class="admin-table maint-table"><thead><tr><th>Kilométrage</th><th>Opération</th><th>Note / Criticité</th></tr></thead><tbody>';
+  
+  rows.forEach(function(r){
+    var critClass = r.critical ? 'class="row-critical"' : '';
+    var icon = r.critical ? '⚠️ ' : '✅ ';
+    html += '<tr '+critClass+'><td><strong>'+fmtKm(r.km)+'</strong></td><td>'+icon+r.op+'</td><td>'+esc(r.note)+(r.repeat?' <span class="tag tag-info">Répété</span>':'')+'</td></tr>';
+  });
+  
+  html += '</tbody></table>';
+  html += '<div class="btn-row" style="margin-top:10px;"><button class="btn btn-sm btn-ghost" onclick="copyMaintenance()">📋 Copier le plan</button><button class="btn btn-sm btn-primary" onclick="printMaintenance()">🖨️ Imprimer PDF</button></div>';
+
+  content.innerHTML = html;
+}
+
+function copyMaintenance(){
+  var c=$("maintenanceContent");
+  if(c)navigator.clipboard.writeText(c.innerText).then(function(){KEVUI.toast("Plan copié","ok");});
+}
+function printMaintenance(){
+  window.print();
+}
+
 function faultHTML(f){
   if(!f)return "";
   var steps=Array.isArray(f.steps)?f.steps:(f.steps?String(f.steps).split("\n"):[]);
@@ -290,191 +450,6 @@ function renderResults(e,hits){
   var rc=$("resultsContent");if(rc)rc.innerHTML='<p class="meta">'+hits.length+' pour '+esc(e.brand+" "+e.model)+'</p>'+hits.map(faultHTML).join("");
   if(sec)sec.scrollIntoView({behavior:"smooth"});
 }
-
-/* ═══ PLAN D'ENTRETIEN MASSIF CORRÉLÉ (0 → 200 000 km) ═══ */
-function generateMaintenancePlan(engine){
-  if(!engine)return;
-  var sec=$("maintenanceSection");if(sec)sec.classList.remove("hidden");
-  var mc=$("maintenanceContent");if(!mc)return;
-  
-  var isEV=nb(engine.energy).indexOf("electriq")!==-1||nb(engine.energy).indexOf("ev")!==-1;
-  var isHybrid=nb(engine.energy).indexOf("hybr")!==-1||nb(engine.energy).indexOf("phev")!==-1;
-  var isDiesel=nb(engine.energy).indexOf("diesel")!==-1||nb(engine.energy)==="d";
-  var isPetrol=nb(engine.energy).indexOf("essence")!==-1||nb(engine.energy)==="e";
-  
-  // Déterminer le type de distribution selon le code moteur (heuristique)
-  var hasTimingBelt=false;
-  var beltInterval=0;
-  var codeLower=nb(engine.code);
-  if(codeLower.indexOf("eb2")!==-1||codeLower.indexOf("puretech")!==-1||codeLower.indexOf("dv5")!==-1||codeLower.indexOf("bluehdi")!==-1){
-    hasTimingBelt=true;beltInterval=100000; // Courroie humide Stellantis
-  }else if(codeLower.indexOf("ea211")!==-1||codeLower.indexOf("tsi")!==-1||codeLower.indexOf("tdi")!==-1){
-    hasTimingBelt=true;beltInterval=120000; // VAG
-  }else if(codeLower.indexOf("n47")!==-1||codeLower.indexOf("b47")!==-1||codeLower.indexOf("b58")!==-1){
-    hasTimingBelt=false; // Chaîne BMW
-  }else if(codeLower.indexOf("k9k")!==-1){
-    hasTimingBelt=true;beltInterval=120000; // Renault dCi
-  }
-  
-  // Intervalles de vidange
-  var oilInterval=isDiesel?15000:(isPetrol?15000:30000);
-  if(isEV)oilInterval=0;
-  
-  // Construction du tableau
-  var rows=[];
-  var kmSteps=[15000,30000,45000,60000,75000,90000,105000,120000,135000,150000,165000,180000,195000,200000];
-  
-  // En-tête dynamique
-  var header="<tr><th>Opération</th>";
-  kmSteps.forEach(function(km){header+="<th>"+km.toLocaleString("fr-FR")+" km</th>";});
-  header+="</tr>";
-  
-  // Ligne Vidange
-  if(!isEV){
-    var vidangeRow="<tr><td><strong>Vidange huile + filtre</strong></td>";
-    kmSteps.forEach(function(km){
-      var needed=(km%oilInterval===0);
-      vidangeRow+="<td>"+(needed?"✔":"")+"</td>";
-    });
-    vidangeRow+="</tr>";
-    rows.push(vidangeRow);
-  }
-  
-  // Ligne Filtre Air
-  var airRow="<tr><td>Filtre air</td>";
-  kmSteps.forEach(function(km){
-    var needed=(km%30000===0);
-    airRow+="<td>"+(needed?"✔":"")+"</td>";
-  });
-  airRow+="</tr>";
-  rows.push(airRow);
-  
-  // Ligne Filtre Carburant (Diesel uniquement)
-  if(isDiesel){
-    var fuelRow="<tr><td>Filtre carburant</td>";
-    kmSteps.forEach(function(km){
-      var needed=(km%30000===0);
-      fuelRow+="<td>"+(needed?"✔":"")+"</td>";
-    });
-    fuelRow+="</tr>";
-    rows.push(fuelRow);
-  }
-  
-  // Ligne Bougies (Essence/Hybride)
-  if(isPetrol||isHybrid){
-    var sparkRow="<tr><td>Bougies d'allumage</td>";
-    kmSteps.forEach(function(km){
-      var needed=(km%60000===0);
-      sparkRow+="<td>"+(needed?"✔":"")+"</td>";
-    });
-    sparkRow+="</tr>";
-    rows.push(sparkRow);
-  }
-  
-  // Ligne Distribution
-  if(hasTimingBelt&&beltInterval>0){
-    var distRow="<tr><td><strong>Distribution (courroie)</strong></td>";
-    kmSteps.forEach(function(km){
-      var needed=(km>=beltInterval&&km%beltInterval===0);
-      distRow+="<td>"+(needed?"⚠️ "+beltInterval/1000+"k":"")+"</td>";
-    });
-    distRow+="</tr>";
-    rows.push(distRow);
-  }else if(!hasTimingBelt&&!isEV){
-    var chainRow="<tr><td>Chaîne distribution (contrôle)</td>";
-    kmSteps.forEach(function(km){
-      var needed=(km%60000===0);
-      chainRow+="<td>"+(needed?"🔍":"")+"</td>";
-    });
-    chainRow+="</tr>";
-    rows.push(chainRow);
-  }
-  
-  // Ligne Liquide Frein
-  var brakeFluidRow="<tr><td>Liquide de frein</td>";
-  kmSteps.forEach(function(km){
-    var needed=(km%45000===0); // Tous les 2-3 ans approx
-    brakeFluidRow+="<td>"+(needed?"✔":"")+"</td>";
-  });
-  brakeFluidRow+="</tr>";
-  rows.push(brakeFluidRow);
-  
-  // Ligne Plaquettes Frein
-  var brakePadRow="<tr><td>Plaquettes frein (contrôle)</td>";
-  kmSteps.forEach(function(km){
-    var needed=(km%30000===0);
-    brakePadRow+="<td>"+(needed?"🔍":"")+"</td>";
-  });
-  brakePadRow+="</tr>";
-  rows.push(brakePadRow);
-  
-  // Ligne Pneus
-  var tireRow="<tr><td>Pneus / Géométrie</td>";
-  kmSteps.forEach(function(km){
-    var needed=(km%30000===0);
-    tireRow+="<td>"+(needed?"🔍":"")+"</td>";
-  });
-  tireRow+="</tr>";
-  rows.push(tireRow);
-  
-  // Ligne Batterie 12V
-  var batt12Row="<tr><td>Batterie 12V (test)</td>";
-  kmSteps.forEach(function(km){
-    var needed=(km%30000===0);
-    batt12Row+="<td>"+(needed?"🔋":"")+"</td>";
-  });
-  batt12Row+="</tr>";
-  rows.push(batt12Row);
-  
-  // Lignes spécifiques EV/Hybride
-  if(isEV||isHybrid){
-    var hvRow="<tr><td><strong>Batterie HV (SOH)</strong></td>";
-    kmSteps.forEach(function(km){
-      var needed=(km%30000===0);
-      hvRow+="<td>"+(needed?"🔋 HV":"")+"</td>";
-    });
-    hvRow+="</tr>";
-    rows.push(hvRow);
-    
-    var coolantHVRow="<tr><td>LDR circuit HV</td>";
-    kmSteps.forEach(function(km){
-      var needed=(km%60000===0);
-      coolantHVRow+="<td>"+(needed?"✔":"")+"</td>";
-    });
-    coolantHVRow+="</tr>";
-    rows.push(coolantHVRow);
-  }
-  
-  // Ligne Climatisation
-  var acRow="<tr><td>Climatisation (contrôle)</td>";
-  kmSteps.forEach(function(km){
-    var needed=(km%60000===0);
-    acRow+="<td>"+(needed?"❄️":"")+"</td>";
-  });
-  acRow+="</tr>";
-  rows.push(acRow);
-  
-  // Assemblage final
-  var html='<div class="maintenance-header">';
-  html+='<h4>🧰 Plan d\'entretien corrélé</h4>';
-  html+='<p class="meta"><strong>'+esc(engine.brand+' '+engine.model)+'</strong> · '+esc(engine.displacement)+' · '+engine.power+' ch · '+esc(engine.energy)+'</p>';
-  html+='<p class="hint">Code moteur : <strong>'+esc(engine.code)+'</strong> · Intervalle jusqu\'à 200 000 km</p>';
-  html+='</div>';
-  
-  html+='<div class="table-responsive"><table class="admin-table maintenance-table">';
-  html+='<thead>'+header+'</thead>';
-  html+='<tbody>'+rows.join("")+'</tbody>';
-  html+='</table></div>';
-  
-  // Légende
-  html+='<div class="maintenance-legend">';
-  html+='<p><strong>Légende :</strong> ✔ = Remplacement · 🔍 = Contrôle visuel · ⚠️ = Opération critique · 🔋 = Test batterie · ❄️ = Clim · 🔋 HV = Santé batterie haute tension</p>';
-  html+='<p class="hint">Intervalles basés sur usage mixte standard. Adapter selon conduite sévère (ville, remorquage, climat extrême).</p>';
-  html+='</div>';
-  
-  mc.innerHTML=html;
-}
-
 function pushHistory(e,n){
   var h=[];try{h=JSON.parse(localStorage.getItem(K.history)||"[]");}catch(x){}
   h.unshift({label:e.brand+" "+e.model+" "+sel.year,n:n,date:new Date().toISOString()});
