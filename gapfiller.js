@@ -1,5 +1,4 @@
-/* KEV FUSION 2026 v3.3 - GAP FILLER CORRIGE
-   Fix: Retour saveAppData robuste + Verification Admin synchrone */
+/* KEV FUSION 2026 v3.7 - GAP FILLER WITH MODERN CATALOG STRATEGY */
 (function(){
 "use strict";
 
@@ -19,12 +18,10 @@ function sum(d){return d.brands+d.models+d.engines+d.faults+d.revisions;}
 
 /* ═══ VERIFICATION ADMIN SYNCHRONE ROBUSTE ═══ */
 function checkAdminSync(){
-  // Force la relecture du localStorage pour eviter les race conditions
   try {
     var s = JSON.parse(localStorage.getItem("kevf_session"));
     if(s && s.type === "admin") return true;
   } catch(e){}
-  // Fallback sur la variable globale si presente
   if(window.isAdmin && window.isAdmin()) return true;
   return false;
 }
@@ -324,7 +321,7 @@ window.runGapIntegrate=async function(){
   if(logEl)logEl.textContent="";
   gp(2);
   var t0=Date.now();
-  gl("=== RECHERCHE & INTEGRATION MASSIVE DES LACUNES v3.3 ===");
+  gl("=== RECHERCHE & INTEGRATION MASSIVE DES LACUNES v3.7 ===");
   
   try{
     // Snapshot securite
