@@ -12,7 +12,6 @@
 <div class="sea-bg" aria-hidden="true"></div>
 <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
-<!-- ══════════ ÉCRAN CONNEXION ══════════ -->
 <div id="loginScreen" class="screen">
   <div class="login-container">
     <div class="login-logo">
@@ -20,7 +19,6 @@
       <h1>KEV FUSION 2026</h1>
       <p class="subtitle">Diagnostic Expert · 2005 → 2027 · Toutes origines</p>
     </div>
-
     <div class="login-card">
       <h3>🔑 Accès Tiers — Lecture seule</h3>
       <p class="hint">Consultation sur autorisation admin · révocable à tout instant</p>
@@ -35,13 +33,11 @@
       <button class="btn btn-primary btn-full" onclick="loginTier()">Demander l'accès / Se connecter</button>
       <p id="tierStatus" class="status"></p>
     </div>
-
     <button class="btn btn-ghost" onclick="showAdminLogin()">🔐 Espace Administrateur</button>
     <p class="login-foot">Base embarquée hors ligne · Aucune donnée envoyée sur un serveur</p>
   </div>
 </div>
 
-<!-- ══════════ MODAL ADMIN ══════════ -->
 <div id="adminLoginModal" class="modal hidden">
   <div class="modal-content">
     <h2>🔒 Connexion Administrateur</h2>
@@ -57,7 +53,6 @@
   </div>
 </div>
 
-<!-- ══════════ APPLICATION ══════════ -->
 <div id="mainApp" class="screen hidden">
   <header class="app-header">
     <div class="header-left"><span class="logo-mini">⚡</span><h2>KEV FUSION 2026</h2></div>
@@ -78,7 +73,6 @@
 
   <div class="cache-indicator"><span class="pulse"></span><span id="cacheMsg">Cache purgé · Session fraîche</span></div>
 
-  <!-- Sélection véhicule renforcée -->
   <section class="section-card">
     <h3>🚗 Sélection véhicule — corrélation stricte</h3>
     <div class="form-row">
@@ -97,7 +91,6 @@
     <button class="btn btn-primary btn-full" id="btnDiag" onclick="launchDiagnosis()" disabled>🔬 Diagnostic corrélé complet</button>
   </section>
 
-  <!-- Recherche massive -->
   <section class="section-card">
     <h3>🔎 Recherche massive — 2005 → 2027 · Monde entier</h3>
     <div class="form-group"><label>Symptôme · DTC · organe · mot-clé (sans accent)</label>
@@ -133,7 +126,6 @@
     <div id="massiveResults"></div>
   </section>
 
-  <!-- Résultats diagnostic -->
   <section class="section-card hidden" id="resultsSection">
     <h3>📋 Diagnostic corrélé</h3>
     <div class="btn-row">
@@ -143,7 +135,6 @@
     <div id="resultsContent"></div>
   </section>
 
-  <!-- DTC libre -->
   <section class="section-card">
     <h3>🔧 Recherche DTC libre</h3>
     <div class="form-row">
@@ -153,19 +144,16 @@
     <div id="dtcResults"></div>
   </section>
 
-  <!-- Entretien -->
   <section class="section-card hidden" id="maintenanceSection">
     <h3>🧰 Plan d'entretien corrélé</h3>
     <div id="maintenanceContent"></div>
   </section>
 
-  <!-- Historique -->
   <section class="section-card">
     <h3>🕘 Historique des diagnostics</h3>
     <div id="historyList" class="history-list"></div>
   </section>
 
-  <!-- Sources -->
   <section class="section-card">
     <h3>🛡️ Sources officielles — vérification VIN obligatoire</h3>
     <div class="sources-row">
@@ -181,10 +169,14 @@
 
   <footer class="app-footer">
     <p>Dernière MAJ : <span id="lastSync">—</span> · Palier <span id="palierBadge">0</span></p>
-    <p>KEV FUSION 2026 ULTIMATE v2.0 · Fusion v3-fusion + V2newprojet2026 + auto-diagnostic</p>
+    <p id="storageLine">💾 Stockage —</p>
+    <p>KEV FUSION 2026 ULTIMATE v2.2 · Fusion v3-fusion + V2newprojet2026 + auto-diagnostic</p>
   </footer>
 </div>
 
+<div id="kevToastHost" class="toast-host"></div>
+
+<script src="storage.js"></script>
 <script src="data.js"></script>
 <script src="updater.js"></script>
 <script src="app.js"></script>
