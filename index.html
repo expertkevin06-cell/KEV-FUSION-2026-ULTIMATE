@@ -7,13 +7,38 @@
 <title>KEV FUSION 2026 ULTIMATE</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="styles.css">
+<style>
+  /* LOADER ANTI-FLASH : Cache tout tant que JS n'a pas décidé quoi afficher */
+  #bootLoader {
+    position: fixed; inset: 0; z-index: 9999;
+    background: #0a1628; color: #ffd700;
+    display: flex; align-items: center; justify-content: center;
+    font-family: monospace; font-size: 14px; letter-spacing: 2px;
+    transition: opacity .3s ease;
+  }
+  #bootLoader.hidden { opacity: 0; pointer-events: none; }
+  .loader-spinner {
+    width: 40px; height: 40px; border: 3px solid rgba(255,215,0,.2);
+    border-top-color: #ffd700; border-radius: 50%; animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
 </head>
 <body>
+<!-- ═══ ÉCRAN DE CHARGEMENT (Empêche le flash) ═══ -->
+<div id="bootLoader">
+  <div style="text-align:center">
+    <div class="loader-spinner"></div>
+    INITIALISATION KEV FUSION...
+  </div>
+</div>
+
 <div class="sea-bg" aria-hidden="true"></div>
 <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
 <!-- ══════════ ÉCRAN CONNEXION ══════════ -->
-<div id="loginScreen" class="screen">
+<div id="loginScreen" class="screen hidden">
   <div class="login-container">
     <div class="login-logo">
       <div class="logo-icon">⚡</div>
@@ -21,7 +46,7 @@
       <p class="subtitle">Diagnostic Expert · 2005 → 2027 · Toutes origines</p>
     </div>
 
-    <!-- ACCÈS TIERS (LECTURE SEULE) -->
+    <!-- ACCÈS TIERS -->
     <div class="login-card tier-only">
       <h3>🔑 Accès Tiers — Consultation</h3>
       <p class="hint">Identifiez-vous pour accéder aux diagnostics.<br>Mise à jour automatique si disponible.</p>
@@ -66,7 +91,6 @@
     <div class="header-right">
       <span id="netBadge" class="badge badge-net">📶</span>
       <span id="userBadge" class="badge"></span>
-      <!-- BOUTONS VISIBLES UNIQUEMENT SI ADMIN -->
       <button id="adminBtn" class="btn btn-sm btn-icon hidden" onclick="location.href='admin.html'" title="Console Admin">⚙️</button>
       <button class="btn btn-sm btn-icon" onclick="logout()" title="Déconnexion">🚪</button>
     </div>
@@ -185,13 +209,12 @@
   <footer class="app-footer">
     <p>Dernière MAJ : <span id="lastSync">—</span> · Palier <span id="palierBadge">0</span></p>
     <p id="storageLine">💾 Stockage —</p>
-    <p>KEV FUSION 2026 ULTIMATE v2.8 · Mode Tiers sécurisé · Diffusion Admin Auto</p>
+    <p>KEV FUSION 2026 ULTIMATE v2.12 · Mode Tiers sécurisé · Diffusion Admin Auto</p>
   </footer>
 </div>
 
 <div id="kevToastHost" class="toast-host"></div>
 
-<!-- ═══ ORDRE CRITIQUE DES SCRIPTS ═══ -->
 <script src="boot-guard.js"></script>
 <script src="storage.js"></script>
 <script src="data.js"></script>
