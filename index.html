@@ -78,7 +78,7 @@
 
   <div class="cache-indicator"><span class="pulse"></span><span id="cacheMsg">Prêt</span></div>
 
-  <!-- Sélection véhicule -->
+  <!-- Sélection véhicule (Diagnostic direct) -->
   <section class="section-card">
     <h3>🚗 Diagnostic corrélé</h3>
     <div class="form-row">
@@ -97,33 +97,62 @@
     <button class="btn btn-primary btn-full" id="btnDiag" onclick="launchDiagnosis()" disabled>🔬 Lancer le diagnostic</button>
   </section>
 
-  <!-- Recherche massive -->
+  <!-- RECHERCHE MASSIVE PAR FILTRE LOGIQUE (NOUVELLE STRUCTURE) -->
   <section class="section-card">
-    <h3>🔎 Recherche massive 2005→2027</h3>
-    <div class="form-group"><label>Mot-clé / DTC / Symptôme</label>
-      <input type="text" id="searchText" placeholder="adblue, P0016, turbo…" autocomplete="off"></div>
-    <div class="form-row">
-      <div class="form-group"><label>Origine</label>
-        <select id="filterOrigin"><option value="">Toutes</option><option value="FR">🇫🇷 FR</option><option value="EU">🇪🇺 EU</option><option value="AS">🌏 AS</option><option value="CN">🇨🇳 CN</option><option value="US">🇺🇸 US</option></select></div>
-      <div class="form-group"><label>Nature</label>
-        <select id="filterNature"><option value="">Toutes</option><option value="known">Pannes</option><option value="recall">Rappels</option><option value="campaign">Campagnes</option><option value="tsb">TSB</option></select></div>
+    <h3>🔎 Recherche massive par filtre logique</h3>
+    <p class="hint">Suivez l'ordre : Marque → Année → Modèle → Motorisation → Mots-clés.</p>
+    
+    <div class="filter-grid">
+      <!-- 1. MARQUE -->
+      <div class="form-group filter-step">
+        <label>1 · Marque (Obligatoire)</label>
+        <select id="fBrand" onchange="onFilterBrandChange()">
+          <option value="">Toutes marques</option>
+        </select>
+      </div>
+      
+      <!-- 2. ANNÉE -->
+      <div class="form-group filter-step">
+        <label>2 · Année (Restreinte à la marque)</label>
+        <select id="fYear" onchange="onFilterYearChange()" disabled>
+          <option value="">Toutes années</option>
+        </select>
+      </div>
+      
+      <!-- 3. MODÈLE -->
+      <div class="form-group filter-step">
+        <label>3 · Modèle (Lié à Marque+Année)</label>
+        <select id="fModel" onchange="onFilterModelChange()" disabled>
+          <option value="">Tous modèles</option>
+        </select>
+      </div>
+      
+      <!-- 4. MOTORISATION / PUISSANCE -->
+      <div class="form-group filter-step">
+        <label>4 · Motorisation / Puissance (Optionnel)</label>
+        <select id="fEngine" onchange="onFilterEngineChange()" disabled>
+          <option value="">Toutes motorisations</option>
+        </select>
+      </div>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>Sévérité</label>
-        <select id="filterSeverity"><option value="">Toutes</option><option value="critical">Critique</option><option value="high">Élevé</option><option value="medium">Moyen</option></select></div>
-      <div class="form-group"><label>Domaine</label><select id="filterDomain"><option value="">Tous</option></select></div>
+
+    <!-- AFFINEMENT TEXTUEL -->
+    <div class="form-group" style="margin-top:15px;">
+      <label>5 · Affiner par Mot-clé / DTC / Symptôme</label>
+      <input type="text" id="fKeyword" placeholder="ex: turbo, P0016, courroie..." autocomplete="off">
     </div>
-    <label class="check-line"><input type="checkbox" id="filterCorrelated"> Restreindre au véhicule sélectionné</label>
+
     <div class="btn-row">
-      <button class="btn btn-primary" onclick="launchMassiveSearch()">🔬 Rechercher</button>
-      <button class="btn btn-ghost" onclick="resetFilters()">↺ Reset</button>
+      <button class="btn btn-primary" onclick="runFilteredSearch()">🔬 Appliquer les filtres</button>
+      <button class="btn btn-ghost" onclick="resetFilterSearch()">↺ Réinitialiser</button>
     </div>
-    <div id="massiveResults"></div>
+    
+    <div id="filteredResults" class="results-container"></div>
   </section>
 
-  <!-- Résultats -->
+  <!-- Résultats Diagnostic Direct -->
   <section class="section-card hidden" id="resultsSection">
-    <h3>📋 Résultats</h3>
+    <h3>📋 Résultats Diagnostic</h3>
     <div class="btn-row">
       <button class="btn btn-sm btn-ghost" onclick="copyResults()">📋 Copier</button>
       <button class="btn btn-sm btn-ghost" onclick="printReport()">🖨️ PDF</button>
@@ -131,7 +160,7 @@
     <div id="resultsContent"></div>
   </section>
 
-  <!-- DTC -->
+  <!-- DTC Libre -->
   <section class="section-card">
     <h3>🔧 DTC Libre</h3>
     <div class="form-row">
@@ -156,7 +185,7 @@
   <footer class="app-footer">
     <p>MAJ : <span id="lastSync">—</span> · Palier <span id="palierBadge">0</span></p>
     <p id="storageLine">💾 —</p>
-    <p>KEV FUSION 2026 v3.0</p>
+    <p>KEV FUSION 2026 v3.1</p>
   </footer>
 </div>
 
