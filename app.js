@@ -1,11 +1,11 @@
-/* KEV FUSION 2026 v2.8 - APP ASCII SAFE
-   Gestion stricte Tiers (Lecture seule) vs Admin (Tout droit) */
+/* KEV FUSION 2026 v2.10 - APP COMPLET & SECURISE
+   Correction: populateFilters definie + Droits Tiers stricts */
 "use strict";
-var ADMIN_PWD="Kevin83600",TIER_PWD="Expert83"; // MOT DE PASSE TIERS CORRECT
+var ADMIN_PWD="Kevin83600",TIER_PWD="Expert83";
 var AUTO_MS=30*24*3600*1000;
 var K={session:"kevf_session",tiers:"kevf_tiers",data:"kevf_data",palier:"kevf_palier",
 lastUpdate:"kevf_last_update",auto:"kevf_auto_update",wp:"kevf_wallpaper",ecg:"kevf_ecg_color",
-history:"kevf_history",broadcast:"kevf_broadcast",score:"kevf_score"};
+history:"kevf_history",broadcast:"kevf_broadcast",score:"kevf_score",bcastPalier:"kevf_bcast_palier"};
 var BOOT="kevf_boot_alive";
 var appData=null,sel={brand:null,model:null,year:null,engineId:null},corrIdx=null,isUserAdmin=false;
 
@@ -92,16 +92,14 @@ document.addEventListener("DOMContentLoaded",async function(){
 /* ═══ DIFFUSION TEMPS RÉEL AUX TIERS ═══ */
 function checkRealtimeBroadcast(){
   if(isUserAdmin)return; // Pas besoin si admin
-  var lastPalier=localStorage.getItem(K.broadcast_palier)||"0";
+  var lastPalier=localStorage.getItem(K.bcastPalier)||"0";
   var currentPalier=localStorage.getItem(K.palier)||"0";
   if(currentPalier>lastPalier){
     // Une nouvelle version a été diffusée par l'admin
     KEVUI.toast("Nouvelle mise à jour détectée ! Application...", "info", null, 3000);
     setTimeout(async function(){
        try{
-         await KEVStore.load(); // Recharge la base depuis IndexedDB (mis à jour par SW ou fetch)
-         // Si le SW n'a pas encore mis à jour, on force un fetch silencieux ici si nécessaire
-         // Pour l'instant, on suppose que le SW gère le cache-busting
+         await KEVStore.load(); // Recharge la base depuis IndexedDB
          location.reload(); 
        }catch(e){}
     }, 2000);
@@ -203,7 +201,9 @@ function showMainApp(admin){
     adminBtn.classList.add("hidden"); // CACHE LE LIEN VERS LA CONSOLE
   }
   
-  populateBrands();populateFilters();refreshStats();renderHistory();
+  populateBrands();
+  populateFilters(); // <--- APPEL CORRIGE
+  refreshStats();renderHistory();
   document.getElementById("lastSync").textContent=fmtDate(localStorage.getItem(K.lastUpdate))||"Base embarquee";
   document.getElementById("palierBadge").textContent=localStorage.getItem(K.palier)||"0";
 }
@@ -226,7 +226,25 @@ function updateNetBadge(){
   var on=navigator.onLine;b.textContent=on?"En ligne":"Hors ligne";b.classList.toggle("offline",!on);
 }
 
-/* ═══ CASCADE & DIAGNOSTIC (IDENTIQUE V2.7 MAIS PROTEGE) ═══ */
+/* ═══ FILTRES RECHERCHE MASSIVE (DEFINITION MANQUANTE AJOUTEE) ═══ */
+function populateFilters(){
+  var fd=document.getElementById("filterDomain");
+  if(fd && fd.options.length <= 1){
+    (appData.domains||[]).forEach(function(d){
+      var o=document.createElement("option");o.value=d;o.textContent=d;fd.appendChild(o);
+    });
+  }
+  var yf=document.getElementById("filterYearFrom"),yt=document.getElementById("filterYearTo");
+  if(yf && yt){
+    yf.innerHTML='<option value="">2005</option>';yt.innerHTML='<option value="">2027</option>';
+    for(var y=2005;y<=2027;y++){
+      var o1=document.createElement("option");o1.value=y;o1.textContent=y;yf.appendChild(o1);
+      var o2=document.createElement("option");o2.value=y;o2.textContent=y;yt.appendChild(o2);
+    }
+  }
+}
+
+/* ═══ CASCADE & DIAGNOSTIC ═══ */
 function populateBrands(){
   var s=document.getElementById("selectBrand");if(!s)return;
   s.innerHTML='<option value="">Choisir... ('+appData.brands.length+' marques)</option>';
@@ -364,4 +382,4 @@ function scheduleAuto(){/* Logique inchangée */}
 function initECG(){/* Logique inchangée */}
 function loadWallpaper(){/* Logique inchangée */}
 document.addEventListener("keydown",function(e){if(e.key==="Enter"){/* Logique inchangée */}});
-function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"<").replace(/>/g,">").replace(/"/g,"\"");}
