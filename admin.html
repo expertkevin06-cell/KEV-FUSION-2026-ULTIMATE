@@ -38,7 +38,41 @@
 
 <main class="admin-main">
 
-  <!-- ═══ TIERS : GESTION COMPLETE ═══ -->
+  <!-- ═══ MEGA BASE : INTEGRATION AUTO ═══ -->
+  <section class="admin-section">
+    <h3>🧬 MÉGA BASE 2017→2027 — Recherche & intégration automatiques</h3>
+    <p class="hint">Marques FR/EU/AS/CN/US · pannes connues · rappels · TSB · bulletins — corrélés modèle + motorisation + puissance. L'auto-fix de corrélation corrige tout seul les mauvaises attributions après chaque intégration.</p>
+    <div class="gap-strategy">
+      <label class="check-line"><input type="checkbox" id="gapUseProjects" checked> 🅰️ Projets filtrés (tes 3 APK GitHub)</label>
+      <label class="check-line"><input type="checkbox" id="gapUseNhtsa"> 🅱️ NHTSA Live (rappels réels USA/EU)</label>
+      <label class="check-line"><input type="checkbox" id="gapUseSeed" checked> 🅲️ Seed Atelier 2024-2027</label>
+      <label class="check-line"><input type="checkbox" id="gapUseAutoGen" checked> 🅳️ Auto-Génération (profil énergétique respecté : EV = 100% élec)</label>
+      <label class="check-line"><input type="checkbox" id="gapUseRemote" checked> 🅴️ Source distante personnalisée (URL JSON ci-dessous)</label>
+      <label class="check-line"><input type="checkbox" id="gapNoAutoFix"> ⛔ Désactiver l'auto-fix de corrélation (déconseillé)</label>
+    </div>
+    <div class="form-group" style="max-width:640px;">
+      <label>🅴 URL source distante (JSON normalisé ou data.js — ex. miroir data.gouv / votre export)</label>
+      <input type="text" id="remoteSrcUrl" placeholder="https://.../broadcast.json" autocomplete="off">
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-sm btn-primary" onclick="saveRemoteSrc()">💾 Enregistrer l'URL</button>
+      <button class="btn btn-sm btn-ghost" onclick="clearRemoteSrc()">❌ Effacer</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runGapAnalysis()">🔍 Analyser les lacunes</button>
+      <button class="btn btn-success" id="btnGapIntegrate" onclick="runGapIntegrate()">⛏️ INTÉGRER MASSIVEMENT (méga base)</button>
+      <button class="btn btn-warning" onclick="runAutoFixOnly()">🩻 Auto-fix corrélation seul</button>
+      <button class="btn btn-ghost" onclick="exportGapPlan()">📤 Plan CSV</button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="gapProgress"></div></div>
+    <div class="sync-log" id="gapLog">En attente... L'auto-intégration se lance aussi automatiquement à chaque ouverture de l'APK en admin.</div>
+    <table class="admin-table" style="margin-top:10px">
+      <thead><tr><th>Type</th><th>Marque / Modèle / Code</th><th>Détail</th><th>Action</th></tr></thead>
+      <tbody id="gapQueueBody"><tr><td colspan="4" class="empty">Lancez Analyse</td></tr></tbody>
+    </table>
+  </section>
+
+  <!-- ═══ TIERS ═══ -->
   <section class="admin-section">
     <h3>👥 Gestion des accès tiers</h3>
     <div class="btn-row">
@@ -47,7 +81,7 @@
       <span class="chip chip-bad" id="cntRefused">0 refusés</span>
       <span class="chip" id="cntRevoked">0 révoqués</span>
     </div>
-    <label class="check-line"><input type="checkbox" id="manualTierToggle" onchange="toggleManualTier()"> Validation manuelle obligatoire des NOUVEAUX tiers (défaut : connexion immédiate avec mot de passe)</label>
+    <label class="check-line"><input type="checkbox" id="manualTierToggle" onchange="toggleManualTier()"> Validation manuelle obligatoire des NOUVEAUX tiers</label>
     <div class="btn-row">
       <button class="btn btn-sm btn-ghost" onclick="renderTiers('all')">Tous</button>
       <button class="btn btn-sm btn-warning" onclick="renderTiers('pending')">⏳ En attente</button>
@@ -61,19 +95,12 @@
     </table>
   </section>
 
-  <!-- ═══ MOT DE PASSE TIERS ═══ -->
+  <!-- ═══ MDP TIERS ═══ -->
   <section class="admin-section">
-    <h3>🔑 Mot de passe tiers (modifiable en temps réel)</h3>
-    <p class="hint">Appliqué immédiatement à toutes les connexions tiers de cet appareil/origine. Peut être inclus dans la diffusion pour les appareils distants.</p>
+    <h3>🔑 Mot de passe tiers (temps réel)</h3>
     <div class="form-row" style="max-width:520px;">
-      <div class="form-group">
-        <label>Mot de passe actuel</label>
-        <input type="text" id="curTierPwd" readonly>
-      </div>
-      <div class="form-group">
-        <label>Nouveau mot de passe (4 car. min)</label>
-        <input type="text" id="newTierPwd" placeholder="Nouveau code tiers" autocomplete="off">
-      </div>
+      <div class="form-group"><label>Actuel</label><input type="password" id="curTierPwd" readonly></div>
+      <div class="form-group"><label>Nouveau (4 car. min)</label><input type="text" id="newTierPwd" autocomplete="off"></div>
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" onclick="saveNewTierPwd()">💾 Appliquer immédiatement</button>
@@ -85,7 +112,6 @@
   <!-- ═══ DIFFUSION ═══ -->
   <section class="admin-section">
     <h3>📡 Diffusion de la base amplifiée aux tiers</h3>
-    <p class="hint">1) « Diffuser » marque la version locale (tiers sur cet appareil : reload auto à leur connexion). 2) « Générer broadcast.json » produit le fichier à déposer sur GitHub Pages : tous les tiers distants le fusionneront automatiquement à leur prochain lancement d'APK.</p>
     <div class="update-grid">
       <div class="update-card">
         <h4>État</h4>
@@ -96,33 +122,13 @@
         <button class="btn btn-success btn-full" style="margin-top:8px" onclick="genBroadcastJson()">📤 Générer broadcast.json (distant)</button>
       </div>
       <div class="update-card">
-        <h4>Auto-intégration au lancement</h4>
-        <p>À chaque ouverture de l'APK en admin, les lacunes (marques, modèles, motorisations, codes orphelins) sont détectées et comblées automatiquement (seed + auto-génération + projets si en ligne).</p>
-        <p class="hint">Statut : <span id="autoGapState">—</span></p>
+        <h4>Automatismes</h4>
+        <p>• Auto-intégration méga base : <strong>ACTIVE</strong> (1× / ouverture admin)</p>
+        <p>• Auto-fix corrélation : <strong>ACTIVE</strong> après chaque intégration</p>
+        <p>• Tiers : fusion broadcast.json + reload auto à leur lancement</p>
+        <p>• Purge cache : à chaque lancement admin & tiers</p>
       </div>
     </div>
-  </section>
-
-  <!-- ═══ LACUNES ═══ -->
-  <section class="admin-section">
-    <h3>🎯 Recherche & intégration massive des lacunes</h3>
-    <div class="gap-strategy">
-      <label class="check-line"><input type="checkbox" id="gapUseProjects" checked> 🅰️ Projets filtrés (GitHub)</label>
-      <label class="check-line"><input type="checkbox" id="gapUseNhtsa"> 🅱️ NHTSA Live</label>
-      <label class="check-line"><input type="checkbox" id="gapUseSeed" checked> 🅲️ Seed Atelier</label>
-      <label class="check-line"><input type="checkbox" id="gapUseAutoGen" checked> 🅳️ Auto-Génération (profil énergétique respecté : EV = 100% électrique)</label>
-    </div>
-    <div class="btn-row">
-      <button class="btn btn-primary" onclick="runGapAnalysis()">🔍 Analyser</button>
-      <button class="btn btn-success" id="btnGapIntegrate" onclick="runGapIntegrate()">⛏️ INTÉGRER MASSIVEMENT</button>
-      <button class="btn btn-ghost" onclick="exportGapPlan()">📤 Plan CSV</button>
-    </div>
-    <div class="progress-bar"><div class="progress-fill" id="gapProgress"></div></div>
-    <div class="sync-log" id="gapLog">En attente...</div>
-    <table class="admin-table" style="margin-top:10px">
-      <thead><tr><th>Type</th><th>Marque / Modèle / Code</th><th>Détail</th><th>Action</th></tr></thead>
-      <tbody id="gapQueueBody"><tr><td colspan="4" class="empty">Lancez Analyse</td></tr></tbody>
-    </table>
   </section>
 
   <!-- ═══ STOCKAGE ═══ -->
@@ -182,18 +188,27 @@ function unlockAdminConsole(){
     else localStorage.setItem("kevf_session",JSON.stringify({type:"admin",ts:Date.now()}));
     st.className="status success";st.textContent="Accès accordé...";
     setTimeout(function(){location.reload();},700);
-  }else{
-    st.className="status error";st.textContent="Mot de passe incorrect.";
-  }
+  }else{st.className="status error";st.textContent="Mot de passe incorrect.";}
 }
 function initAdminUI(){
-  refreshAdminUI();
-  refreshStoragePanel();
-  renderTiers("all");
-  loadTierPwdUI();
+  refreshAdminUI();refreshStoragePanel();renderTiers("all");loadTierPwdUI();
   document.getElementById("manualTierToggle").checked=localStorage.getItem("kevf_manual_tier")==="1";
-  document.getElementById("autoGapState").textContent="ACTIVE (1 fois par ouverture d'APK)";
+  var ru=document.getElementById("remoteSrcUrl");
+  if(ru)ru.value=localStorage.getItem("kevf_remote_src")||"";
   if(window.runGapAnalysis)window.runGapAnalysis();
+}
+function saveRemoteSrc(){
+  var v=document.getElementById("remoteSrcUrl").value.trim();
+  localStorage.setItem("kevf_remote_src",v);
+  if(window.KEVUI)KEVUI.toast(v?"URL source distante enregistrée":"URL effacée","ok");
+}
+function clearRemoteSrc(){
+  localStorage.removeItem("kevf_remote_src");
+  document.getElementById("remoteSrcUrl").value="";
+  if(window.KEVUI)KEVUI.toast("URL effacée","info");
+}
+async function runAutoFixOnly(){
+  if(window.KEVGapFiller&&KEVGapFiller.autoFix){await KEVGapFiller.autoFix();refreshAdminUI();}
 }
 function refreshAdminUI(){
   var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=v;};
@@ -211,7 +226,6 @@ function refreshStoragePanel(){
 }
 window.refreshStoragePanel=refreshStoragePanel;
 
-/* ═══ TIERS ═══ */
 var tierFilter="all";
 function renderTiers(filter){
   tierFilter=filter||tierFilter;
@@ -228,9 +242,9 @@ function renderTiers(filter){
   var badge={approved:'<span class="tag tag-ok">✅ AUTORISÉ</span>',pending:'<span class="tag tag-warn">⏳ EN ATTENTE</span>',refused:'<span class="tag tag-bad">❌ REFUSÉ</span>',revoked:'<span class="tag tag-bad">🚫 RÉVOQUÉ</span>'};
   tb.innerHTML=list.map(function(t){
     var act="";
-    if(t.status!=="approved")act+='<button class="btn btn-sm btn-success" onclick="setTierStatus(\''+jsq(t.name)+'\',\'approved\')">✓ Autoriser</button> ';
-    if(t.status!=="refused")act+='<button class="btn btn-sm btn-danger" onclick="setTierStatus(\''+jsq(t.name)+'\',\'refused\')">✗ Refuser</button> ';
-    if(t.status==="approved")act+='<button class="btn btn-sm btn-warning" onclick="setTierStatus(\''+jsq(t.name)+'\',\'revoked\')">🚫 Révoquer</button> ';
+    if(t.status!=="approved")act+='<button class="btn btn-sm btn-success" onclick="setTierStatus(\''+jsq(t.name)+'\',\'approved\')">✓</button> ';
+    if(t.status!=="refused")act+='<button class="btn btn-sm btn-danger" onclick="setTierStatus(\''+jsq(t.name)+'\',\'refused\')">✗</button> ';
+    if(t.status==="approved")act+='<button class="btn btn-sm btn-warning" onclick="setTierStatus(\''+jsq(t.name)+'\',\'revoked\')">🚫</button> ';
     act+='<button class="btn btn-sm btn-ghost" onclick="deleteTier(\''+jsq(t.name)+'\')">🗑</button>';
     return '<tr><td><strong>'+esc(t.name)+'</strong></td><td>'+new Date(t.date).toLocaleDateString("fr-FR")+'</td><td>'+(t.lastLogin?new Date(t.lastLogin).toLocaleString("fr-FR"):"jamais")+'</td><td>'+(badge[t.status]||t.status)+'</td><td>'+act+'</td></tr>';
   }).join("");
@@ -242,46 +256,39 @@ function setTierStatus(name,status){
   if(window.KEVUI)KEVUI.toast(name+" -> "+status,"ok",null,2500);
 }
 function deleteTier(name){
-  if(!confirm("Supprimer définitivement le tiers "+name+" ?"))return;
+  if(!confirm("Supprimer définitivement "+name+" ?"))return;
   saveTiers(getTiers().filter(function(t){return t.name!==name;}));
   renderTiers();
 }
 function toggleManualTier(){
   localStorage.setItem("kevf_manual_tier",document.getElementById("manualTierToggle").checked?"1":"0");
-  if(window.KEVUI)KEVUI.toast("Mode validation "+(document.getElementById("manualTierToggle").checked?"activé":"désactivé"),"info");
 }
 function jsq(s){return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 
-/* ═══ MDP TIERS ═══ */
 function loadTierPwdUI(){
   var el=document.getElementById("curTierPwd");
   if(el){el.value=window.getTierPwd?getTierPwd():"Expert83";el.type="password";}
   pwdVisible=false;
 }
-function showCurPwd(){
-  var el=document.getElementById("curTierPwd");if(!el)return;
-  pwdVisible=!pwdVisible;el.type=pwdVisible?"text":"password";
-}
+function showCurPwd(){var el=document.getElementById("curTierPwd");if(!el)return;pwdVisible=!pwdVisible;el.type=pwdVisible?"text":"password";}
 function saveNewTierPwd(){
   var v=document.getElementById("newTierPwd").value.trim();
   var st=document.getElementById("pwdStatus");
   if(v.length<4){st.className="status error";st.textContent="4 caractères minimum.";return;}
   if(window.setTierPwd&&setTierPwd(v)){
     st.className="status success";st.textContent="Mot de passe tiers mis à jour en temps réel ✔";
-    document.getElementById("newTierPwd").value="";
-    loadTierPwdUI();
+    document.getElementById("newTierPwd").value="";loadTierPwdUI();
     if(window.KEVUI)KEVUI.toast("Mot de passe tiers modifié","ok");
-  }else{st.className="status error";st.textContent="Échec de l'enregistrement.";}
+  }else{st.className="status error";st.textContent="Échec enregistrement.";}
 }
 
-/* ═══ DIFFUSION ═══ */
 function broadcastUpdate(){
   var ts=Date.now();
   localStorage.setItem("kevf_broadcast_ts",String(ts));
   localStorage.setItem("kevf_broadcast",String(ts));
   refreshAdminUI();
-  if(window.KEVUI)KEVUI.toast("Diffusion locale validée - tiers rechargés à leur connexion","ok",null,5000);
+  if(window.KEVUI)KEVUI.toast("Diffusion locale validée","ok",null,5000);
 }
 function genBroadcastJson(){
   var base=getAppData();
@@ -289,16 +296,12 @@ function genBroadcastJson(){
   var payload={ts:Date.now(),palier:+(localStorage.getItem("kevf_palier")||0),base:base};
   if(inc)payload.tierPwd=window.getTierPwd?getTierPwd():"Expert83";
   var blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download="broadcast.json";
-  a.click();
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="broadcast.json";a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
   broadcastUpdate();
-  if(window.KEVUI)KEVUI.toast("broadcast.json généré : déposez-le à la racine du repo GitHub","ok",null,8000);
+  if(window.KEVUI)KEVUI.toast("broadcast.json généré : déposez-le à la racine du repo","ok",null,8000);
 }
 
-/* ═══ STOCKAGE ═══ */
 async function doCompact(){var r=await window.runCompact();if(r&&r.ok){refreshStoragePanel();if(window.KEVUI)KEVUI.toast("Compacté","ok");}}
 function exportFullBase(){if(window.downloadBase)downloadBase();}
 async function resetBase(){if(confirm("RESET TOTAL ?")){await KEVStore.wipe();location.reload();}}
