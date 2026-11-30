@@ -186,3 +186,7 @@ body{background:#fff;color:#000}.section-card,.fault-card{background:#fff;border
 .v-suspect{background:rgba(255,167,38,.2);color:#ffa726}
 .v-excl{background:rgba(255,61,87,.22);color:#ff3d57}
 .verif-summary{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px;padding:10px;background:rgba(4,16,28,.5);border:1px solid var(--border);border-radius:8px}
+/* v2.6 gap filler */
+.gap-strategy{background:rgba(10,22,40,.5);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+.gap-strategy .check-line{margin:6px 0}
+#gapLog{min-height:120px}
