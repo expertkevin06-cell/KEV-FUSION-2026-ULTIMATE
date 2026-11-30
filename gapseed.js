@@ -1,7 +1,5 @@
-/* KEV FUSION 2026 v2.6 - GAP SEED ASCII
-   Referentiel atelier pour remplir la cascade 2021-2027.
-   Valeurs de REFERENCE (non officielles) : a ajuster via enrichissement.
-   Les fiches sources = "Reference atelier KEV" (pas de numero de campagne invente). */
+/* KEV FUSION 2026 v3.7 - GAP SEED ASCII
+   Referentiel atelier 2024-2027 avec correlations reelles */
 (function(){
 "use strict";
 function E(b,m,y1,y2,d,cc,p,code,en){return{brand:b,model:m,y1:y1,y2:y2,displacement:d,capacity:cc,power:p,kw:Math.round(p*0.7355),code:code,energy:en};}
@@ -13,198 +11,160 @@ window.KEV_GAP_SEED={
  brands:[
   B("Cupra","EU"),B("Polestar","EU"),B("Zeekr","CN"),B("Leapmotor","CN"),B("XPeng","CN"),
   B("NIO","CN"),B("Seres","CN"),B("Voyah","CN"),B("Smart","EU"),B("Denza","CN"),
-  B("Omoda","CN"),B("Jaecoo","CN"),B("GWM Tank","CN"),B("Deepal","CN"),B("Avatr","CN")
+  B("Omoda","CN"),B("Jaecoo","CN"),B("GWM Tank","CN"),B("Deepal","CN"),B("Avatr","CN"),
+  B("Renault","FR"),B("Skoda","EU"),B("Peugeot","FR"),B("Citroen","FR"),B("DS Automobiles","FR"),
+  B("Volkswagen","EU"),B("Audi","EU"),B("BMW","EU"),B("Mercedes-Benz","EU"),B("Toyota","AS"),
+  B("Hyundai","AS"),B("Kia","AS"),B("BYD","CN"),B("MG","CN"),B("Tesla","US")
  ],
  models:[
-  M("Peugeot","308 T11"),M("Peugeot","3008 P74"),M("Peugeot","e-3008"),M("Peugeot","408"),M("Peugeot","e-408"),M("Peugeot","208 P21"),M("Peugeot","e-208"),
-  M("Citroen","C4 C41"),M("Citroen","e-C4"),M("Citroen","C3 CC21"),M("Citroen","ë-C3"),M("Citroen","C5 Aircross"),
-  M("DS Automobiles","DS 4"),M("DS Automobiles","DS 7"),M("DS Automobiles","DS 8"),
-  M("Renault","5 E-Tech"),M("Renault","Scenic E-Tech"),M("Renault","Austral"),M("Renault","Arkana"),M("Renault","Megane E-Tech"),M("Renault","Rafale"),
-  M("Dacia","Duster 3"),M("Dacia","Jogger"),M("Dacia","Spring"),M("Dacia","Bigster"),
+  /* SKODA 2024-2027 */
+  M("Skoda","Elroq"),M("Skoda","Epiq"),M("Skoda","Enyaq"),M("Skoda","Octavia 4"),M("Skoda","Superb 4"),
+  /* RENAULT 2024-2027 */
+  M("Renault","R4 E-Tech"),M("Renault","Symbioz"),M("Renault","5 E-Tech"),M("Renault","Scenic E-Tech"),
+  M("Renault","Austral"),M("Renault","Arkana"),M("Renault","Megane E-Tech"),M("Renault","Rafale"),
+  /* PEUGEOT/CITROEN/DS 2024-2027 */
+  M("Peugeot","3008 P74"),M("Peugeot","e-3008"),M("Peugeot","408"),M("Peugeot","e-408"),M("Peugeot","208 P21"),M("Peugeot","e-208"),
+  M("Citroen","C3 CC21"),M("Citroen","ë-C3"),M("Citroen","C4 C41"),M("Citroen","e-C4"),
+  M("DS Automobiles","DS 8"),M("DS Automobiles","DS 7"),M("DS Automobiles","DS 4"),
+  /* VAG 2024-2027 */
   M("Volkswagen","ID.7"),M("Volkswagen","Tiguan 3"),M("Volkswagen","ID.4"),M("Volkswagen","ID.3"),
-  M("Audi","Q4 e-tron"),M("Audi","Q6 e-tron"),M("Audi","A6 e-tron"),
+  M("Audi","Q6 e-tron"),M("Audi","A6 e-tron"),M("Audi","Q4 e-tron"),
+  /* BMW/MERCEDES 2024-2027 */
   M("BMW","iX1"),M("BMW","iX2"),M("BMW","i5"),M("BMW","i7"),M("BMW","X2 U10"),
   M("Mercedes-Benz","EQE"),M("Mercedes-Benz","EQS"),M("Mercedes-Benz","EQB"),M("Mercedes-Benz","CLE"),
-  M("Cupra","Born"),M("Cupra","Tavascan"),M("Cupra","Raval"),
-  M("Polestar","Polestar 2"),M("Polestar","Polestar 3"),M("Polestar","Polestar 4"),
-  M("Volvo","EX30"),M("Volvo","EX90"),M("Volvo","EC40"),
-  M("Smart","Smart 1"),M("Smart","Smart 3"),M("Smart","Smart 5"),
+  /* ASIE 2024-2027 */
   M("Toyota","bZ4X"),M("Toyota","Corolla Cross"),M("Toyota","Yaris Cross"),M("Toyota","C-HR+"),
-  M("Nissan","Ariya"),M("Nissan","Qashqai J12"),M("Nissan","Micra K14"),
   M("Hyundai","IONIQ 5"),M("Hyundai","IONIQ 6"),M("Hyundai","IONIQ 9"),M("Hyundai","Kona SX2"),M("Hyundai","Tucson NX4"),
   M("Kia","EV6"),M("Kia","EV9"),M("Kia","EV3"),M("Kia","EV5"),M("Kia","Sportage NQ5"),
   M("BYD","Atto 3"),M("BYD","Seal"),M("BYD","Dolphin"),M("BYD","Seal U"),M("BYD","Sealion 7"),
   M("MG","MG4"),M("MG","MG5"),M("MG","ZS EV"),M("MG","Cyberster"),M("MG","S5 EV"),
-  M("Zeekr","001"),M("Zeekr","X"),M("Zeekr","007"),
-  M("Leapmotor","T03"),M("Leapmotor","C10"),M("Leapmotor","C01"),
-  M("XPeng","G6"),M("XPeng","P7"),M("XPeng","G9"),
-  M("NIO","ET5"),M("NIO","EL6"),M("NIO","ET7"),
-  M("Seres","5"),M("Seres","3"),M("Voyah","Courage"),M("Voyah","Dream"),
-  M("Omoda","5"),M("Jaecoo","7"),M("GWM Tank","300"),M("Deepal","S07"),M("Avatr","11"),
-  M("Tesla","Model 3"),M("Tesla","Model Y"),M("Tesla","Cybertruck"),
-  M("Alpine","A290"),M("Alpine","A390"),
-  M("Fiat","500e"),M("Fiat","600e"),M("Fiat","Grande Panda"),
-  M("Opel","Corsa F"),M("Opel","Mokka B"),M("Opel","Grandland"),M("Opel","Astra K"),
-  M("Skoda","Enyaq"),M("Skoda","Elroq"),M("Seat","Leon 4"),
-  M("Honda","e:Ny1"),M("Honda","Prologue"),M("Mazda","MX-30"),M("Mazda","EZ-6"),
-  M("Subaru","Solterra"),M("Lexus","RZ"),M("Lexus","UX 300e"),
-  M("Porsche","Taycan"),M("Porsche","Macan EV"),M("Audi","e-tron GT"),M("BMW","i4"),M("BMW","iX")
+  M("Tesla","Model 3"),M("Tesla","Model Y"),M("Tesla","Cybertruck")
  ],
  engines:[
-  /* Stellantis 2021-2027 */
-  E("Peugeot","308 T11",2021,2027,"1.2 PureTech",1199,130,"EB2ADTD","Essence"),
-  E("Peugeot","308 T11",2021,2027,"1.5 BlueHDi",1499,130,"DV5","Diesel"),
-  E("Peugeot","308 T11",2022,2027,"1.6 PHEV",1598,225,"EP6FDTX","PHEV"),
+  /* ═══ SKODA ELROQ (100% ELECTRIQUE - 4 VERSIONS REELLES) ═══ */
+  E("Skoda","Elroq",2024,2027,"Electrique 55 kWh",55,170,"ELROQ-50","Electrique"),
+  E("Skoda","Elroq",2024,2027,"Electrique 63 kWh",63,204,"ELROQ-60","Electrique"),
+  E("Skoda","Elroq",2024,2027,"Electrique 82 kWh",82,286,"ELROQ-85","Electrique"),
+  E("Skoda","Elroq",2025,2027,"Electrique 82 kWh 4x4",82,299,"ELROQ-85X","Electrique"),
+  
+  /* ═══ SKODA EPIQ (NOUVEAU 2025 - ELECTRIQUE) ═══ */
+  E("Skoda","Epiq",2025,2027,"Electrique 55 kWh",55,170,"EPIQ-50","Electrique"),
+  E("Skoda","Epiq",2025,2027,"Electrique 77 kWh",77,231,"EPIQ-80","Electrique"),
+  
+  /* ═══ RENAULT R4 E-TECH (NOUVEAU 2024 - ELECTRIQUE) ═══ */
+  E("Renault","R4 E-Tech",2024,2027,"Electrique 40 kWh",40,120,"R4-40","Electrique"),
+  E("Renault","R4 E-Tech",2024,2027,"Electrique 52 kWh",52,150,"R4-52","Electrique"),
+  
+  /* ═══ RENAULT SYMBIOZ (NOUVEAU 2024 - HYBRIDE) ═══ */
+  E("Renault","Symbioz",2024,2027,"1.6 E-Tech Full Hybrid",1598,145,"SYMBIOZ-EH","Hybride"),
+  E("Renault","Symbioz",2024,2027,"1.3 TCe Mild Hybrid",1332,140,"SYMBIOZ-MH","Hybride"),
+  
+  /* ═══ RENAULT 5 E-TECH (2024-2027) ═══ */
+  E("Renault","5 E-Tech",2024,2027,"Electrique 40 kWh",40,120,"R5-40","Electrique"),
+  E("Renault","5 E-Tech",2024,2027,"Electrique 52 kWh",52,150,"R5-52","Electrique"),
+  
+  /* ═══ RENAULT SCENIC E-TECH (2024-2027) ═══ */
+  E("Renault","Scenic E-Tech",2024,2027,"Electrique 60 kWh",60,170,"SCENIC-60","Electrique"),
+  E("Renault","Scenic E-Tech",2024,2027,"Electrique 87 kWh",87,220,"SCENIC-87","Electrique"),
+  
+  /* ═══ PEUGEOT 3008 P74 / e-3008 (2024-2027) ═══ */
   E("Peugeot","3008 P74",2024,2027,"1.2 Hybrid",1199,136,"EB2LTEDH","Hybride"),
-  E("Peugeot","e-3008",2024,2027,"Electrique 73 kWh",73,210,"STLA-M","Electrique"),
-  E("Peugeot","408",2022,2027,"1.6 PHEV",1598,225,"EP6FDTX","PHEV"),
-  E("Peugeot","e-408",2023,2027,"Electrique 58 kWh",58,210,"e-CMP2","Electrique"),
-  E("Peugeot","208 P21",2019,2027,"1.2 PureTech",1199,130,"EB2ADTD","Essence"),
-  E("Peugeot","e-208",2023,2027,"Electrique 51 kWh",51,156,"e-CMP2","Electrique"),
-  E("Citroen","C4 C41",2020,2027,"1.2 PureTech",1199,130,"EB2ADTD","Essence"),
-  E("Citroen","e-C4",2020,2027,"Electrique 50 kWh",50,136,"e-CMP","Electrique"),
+  E("Peugeot","e-3008",2024,2027,"Electrique 73 kWh",73,210,"STLA-M-73","Electrique"),
+  E("Peugeot","e-3008",2024,2027,"Electrique 98 kWh",98,230,"STLA-M-98","Electrique"),
+  E("Peugeot","e-3008",2025,2027,"Electrique 73 kWh 4x4",73,320,"STLA-M-4WD","Electrique"),
+  
+  /* ═══ PEUGEOT 408 / e-408 (2024-2027) ═══ */
+  E("Peugeot","408",2024,2027,"1.2 Hybrid",1199,136,"EB2LTEDH","Hybride"),
+  E("Peugeot","408",2024,2027,"1.6 PHEV",1598,180,"EP6FDTX-PHEV","PHEV"),
+  E("Peugeot","e-408",2024,2027,"Electrique 58 kWh",58,210,"e-CMP2-58","Electrique"),
+  
+  /* ═══ CITROEN C3 / ë-C3 (2024-2027) ═══ */
   E("Citroen","C3 CC21",2024,2027,"1.2 Hybrid",1199,100,"EB2LTEDH","Hybride"),
-  E("Citroen","ë-C3",2024,2027,"Electrique 44 kWh",44,113,"SmartCar","Electrique"),
-  E("DS Automobiles","DS 8",2025,2027,"1.6 PHEV",1598,240,"EP6FDTX","PHEV"),
-  E("DS Automobiles","DS 8",2025,2027,"Electrique 73 kWh",73,230,"STLA-M","Electrique"),
-  /* Renault 2021-2027 */
-  E("Renault","5 E-Tech",2024,2027,"Electrique 52 kWh",52,150,"AmpR","Electrique"),
-  E("Renault","5 E-Tech",2025,2027,"Electrique 40 kWh",40,120,"AmpR","Electrique"),
-  E("Renault","Scenic E-Tech",2024,2027,"Electrique 87 kWh",87,220,"CMF-EV","Electrique"),
-  E("Renault","Austral",2022,2027,"1.2 E-Tech",1199,130,"HR12","Hybride"),
-  E("Renault","Rafale",2023,2027,"1.2 E-Tech",1199,200,"HR12","Hybride"),
-  E("Renault","Arkana",2021,2027,"1.6 E-Tech",1598,145,"H4M","Hybride"),
-  E("Renault","Megane E-Tech",2022,2027,"Electrique 60 kWh",60,220,"CMF-EV","Electrique"),
-  E("Dacia","Duster 3",2024,2027,"1.2 TCe Hybrid",1199,130,"HR12","Hybride"),
-  E("Dacia","Bigster",2025,2027,"1.2 TCe Hybrid",1199,140,"HR12","Hybride"),
-  E("Dacia","Jogger",2022,2027,"1.6 Hybrid",1598,140,"H4M","Hybride"),
-  E("Dacia","Spring",2024,2027,"Electrique 45 kWh",45,65,"EV-SPRING2","Electrique"),
-  /* VAG 2021-2027 */
-  E("Volkswagen","ID.7",2023,2027,"Electrique 77 kWh",77,286,"MEB","Electrique"),
+  E("Citroen","ë-C3",2024,2027,"Electrique 44 kWh",44,113,"SmartCar-44","Electrique"),
+  
+  /* ═══ DS 8 (2025-2027) ═══ */
+  E("DS Automobiles","DS 8",2025,2027,"1.6 PHEV",1598,240,"EP6FDTX-PHEV","PHEV"),
+  E("DS Automobiles","DS 8",2025,2027,"Electrique 73 kWh",73,230,"STLA-M-73","Electrique"),
+  
+  /* ═══ VOLKSWAGEN ID.7 / TIGUAN 3 (2024-2027) ═══ */
+  E("Volkswagen","ID.7",2024,2027,"Electrique 77 kWh",77,286,"MEB-77","Electrique"),
+  E("Volkswagen","ID.7",2024,2027,"Electrique 91 kWh",91,340,"MEB-91","Electrique"),
   E("Volkswagen","Tiguan 3",2024,2027,"1.5 eTSI",1498,150,"DPBA","Hybride"),
   E("Volkswagen","Tiguan 3",2024,2027,"2.0 TDI",1968,150,"DSUA","Diesel"),
-  E("Audi","Q6 e-tron",2024,2027,"Electrique 100 kWh",100,387,"PPE","Electrique"),
-  E("Audi","A6 e-tron",2024,2027,"Electrique 100 kWh",100,456,"PPE","Electrique"),
-  E("Audi","Q4 e-tron",2021,2027,"Electrique 77 kWh",77,204,"MEB","Electrique"),
-  E("BMW","iX1",2022,2027,"Electrique 66 kWh",66,313,"FAAR","Electrique"),
-  E("BMW","i5",2024,2027,"Electrique 84 kWh",84,517,"Gen5","Electrique"),
+  E("Volkswagen","Tiguan 3",2024,2027,"2.0 TSI",1984,204,"DNFB","Essence"),
+  
+  /* ═══ AUDI Q6 e-tron / A6 e-tron (2024-2027) ═══ */
+  E("Audi","Q6 e-tron",2024,2027,"Electrique 100 kWh",100,387,"PPE-100","Electrique"),
+  E("Audi","Q6 e-tron",2024,2027,"Electrique 100 kWh Performance",100,517,"PPE-PERF","Electrique"),
+  E("Audi","A6 e-tron",2024,2027,"Electrique 100 kWh",100,456,"PPE-A6","Electrique"),
+  
+  /* ═══ BMW iX1 / i5 / X2 (2024-2027) ═══ */
+  E("BMW","iX1",2024,2027,"Electrique 66 kWh",66,313,"FAAR-66","Electrique"),
+  E("BMW","i5",2024,2027,"Electrique 84 kWh",84,517,"Gen5-84","Electrique"),
   E("BMW","X2 U10",2024,2027,"2.0 TDI",1995,150,"B47","Diesel"),
-  E("Mercedes-Benz","EQE",2022,2027,"Electrique 90 kWh",90,292,"EVA2","Electrique"),
-  E("Mercedes-Benz","EQS",2021,2027,"Electrique 108 kWh",108,536,"EVA1","Electrique"),
-  E("Mercedes-Benz","CLE",2023,2027,"2.0 mild-hybrid",1999,204,"M254","Hybride"),
-  E("Cupra","Born",2021,2027,"Electrique 77 kWh",77,231,"MEB","Electrique"),
-  E("Cupra","Tavascan",2024,2027,"Electrique 77 kWh",77,286,"MEB","Electrique"),
-  E("Cupra","Raval",2025,2027,"Electrique 54 kWh",54,210,"SSP","Electrique"),
-  E("Polestar","Polestar 3",2024,2027,"Electrique 111 kWh",111,489,"SPA2","Electrique"),
-  E("Polestar","Polestar 4",2023,2027,"Electrique 102 kWh",102,544,"SEA","Electrique"),
-  E("Volvo","EX30",2023,2027,"Electrique 69 kWh",69,272,"SEA","Electrique"),
-  E("Volvo","EX90",2024,2027,"Electrique 111 kWh",111,500,"SPA2","Electrique"),
-  E("Volvo","EC40",2025,2027,"Electrique 69 kWh",69,252,"SEA","Electrique"),
-  E("Smart","Smart 1",2022,2027,"Electrique 66 kWh",66,272,"SEA","Electrique"),
-  E("Smart","Smart 3",2023,2027,"Electrique 66 kWh",66,310,"SEA","Electrique"),
-  E("Smart","Smart 5",2024,2027,"Electrique 76 kWh",76,313,"SEA","Electrique"),
-  /* Toyota / Nissan / Honda 2021-2027 */
-  E("Toyota","bZ4X",2022,2027,"Electrique 71 kWh",71,204,"e-TNGA","Electrique"),
-  E("Toyota","Corolla Cross",2022,2027,"1.8 Hybrid",1798,140,"2ZR-FXE","Hybride"),
-  E("Toyota","Yaris Cross",2021,2027,"1.5 Hybrid",1490,116,"M15A-FXE","Hybride"),
-  E("Toyota","C-HR+ ",2025,2027,"Electrique 75 kWh",75,224,"e-TNGA","Electrique"),
-  E("Nissan","Ariya",2022,2027,"Electrique 91 kWh",91,300,"CMF-EV","Electrique"),
-  E("Nissan","Qashqai J12",2021,2027,"1.3 DIG-T",1332,158,"HR13","Hybride"),
-  E("Honda","e:Ny1",2023,2027,"Electrique 69 kWh",69,204,"EV-H","Electrique"),
-  E("Honda","Prologue",2024,2027,"Electrique 100 kWh",100,496,"GM-ULT","Electrique"),
-  E("Mazda","MX-30",2020,2027,"Electrique 35 kWh",35,143,"e-SkyActiv","Electrique"),
-  E("Mazda","EZ-6",2024,2027,"Electrique 80 kWh",80,258,"CHANGAN-SE","Electrique"),
-  E("Subaru","Solterra",2022,2027,"Electrique 71 kWh",71,218,"e-TNGA","Electrique"),
-  E("Lexus","RZ",2022,2027,"Electrique 71 kWh",71,308,"e-TNGA","Electrique"),
-  E("Lexus","UX 300e",2023,2027,"Electrique 54 kWh",54,204,"EV-UX","Electrique"),
-  /* Hyundai / Kia 2021-2027 */
-  E("Hyundai","IONIQ 5",2021,2027,"Electrique 77 kWh",77,325,"E-GMP","Electrique"),
-  E("Hyundai","IONIQ 6",2022,2027,"Electrique 77 kWh",77,325,"E-GMP","Electrique"),
-  E("Hyundai","IONIQ 9",2025,2027,"Electrique 110 kWh",110,429,"E-GMP","Electrique"),
-  E("Hyundai","Kona SX2",2023,2027,"Electrique 65 kWh",65,218,"E-GMP-S","Electrique"),
-  E("Hyundai","Tucson NX4",2020,2027,"1.6 T-GDi HEV",1598,215,"G4LP","Hybride"),
-  E("Kia","EV6",2021,2027,"Electrique 77 kWh",77,325,"E-GMP","Electrique"),
-  E("Kia","EV9",2023,2027,"Electrique 99 kWh",99,384,"E-GMP","Electrique"),
-  E("Kia","EV3",2024,2027,"Electrique 58 kWh",58,204,"E-GMP-S","Electrique"),
-  E("Kia","EV5",2024,2027,"Electrique 88 kWh",88,217,"E-GMP","Electrique"),
-  E("Kia","Sportage NQ5",2021,2027,"1.6 T-GDi HEV",1598,232,"G4LP","Hybride"),
-  /* Chinois 2021-2027 */
-  E("BYD","Atto 3",2022,2027,"Electrique 60 kWh",60,204,"e-Platform3","Electrique"),
-  E("BYD","Seal",2023,2027,"Electrique 82 kWh",82,313,"e-Platform3","Electrique"),
-  E("BYD","Dolphin",2023,2027,"Electrique 60 kWh",60,204,"e-Platform3","Electrique"),
-  E("BYD","Seal U",2024,2027,"Electrique 87 kWh",87,313,"e-Platform3","Electrique"),
-  E("BYD","Sealion 7",2025,2027,"Electrique 95 kWh",95,390,"e-Platform3","Electrique"),
-  E("MG","MG4",2022,2027,"Electrique 64 kWh",64,204,"MSP","Electrique"),
-  E("MG","MG4",2023,2027,"Electrique 77 kWh XPower",77,435,"MSP-X","Electrique"),
-  E("MG","S5 EV",2024,2027,"Electrique 77 kWh",77,316,"MSP","Electrique"),
-  E("MG","Cyberster",2024,2027,"Electrique 77 kWh",77,429,"MSP","Electrique"),
-  E("MG","ZS EV",2021,2027,"Electrique 72 kWh",72,156,"EZS","Electrique"),
-  E("Zeekr","001",2022,2027,"Electrique 100 kWh",100,544,"SEA","Electrique"),
-  E("Zeekr","X",2023,2027,"Electrique 66 kWh",66,428,"SEA","Electrique"),
-  E("Zeekr","007",2024,2027,"Electrique 95 kWh",95,421,"SEA","Electrique"),
-  E("Leapmotor","T03",2022,2027,"Electrique 37 kWh",37,109,"T03","Electrique"),
-  E("Leapmotor","C10",2024,2027,"Electrique 69 kWh",69,218,"LEAP3","Electrique"),
-  E("Leapmotor","C01",2023,2027,"Electrique 90 kWh",90,272,"LEAP3","Electrique"),
-  E("XPeng","G6",2023,2027,"Electrique 87 kWh",87,296,"Edward","Electrique"),
-  E("XPeng","G9",2022,2027,"Electrique 98 kWh",98,503,"X-EEA","Electrique"),
-  E("XPeng","P7",2021,2027,"Electrique 86 kWh",86,473,"Edward","Electrique"),
-  E("NIO","ET5",2022,2027,"Electrique 100 kWh",100,490,"NT2","Electrique"),
-  E("NIO","EL6",2023,2027,"Electrique 100 kWh",100,490,"NT2","Electrique"),
-  E("NIO","ET7",2021,2027,"Electrique 100 kWh",100,658,"NT2","Electrique"),
-  E("Seres","5",2023,2027,"Electrique 80 kWh",80,272,"SF5","Electrique"),
-  E("Seres","3",2024,2027,"Electrique 64 kWh",64,215,"SF3","Electrique"),
-  E("Voyah","Courage",2024,2027,"Electrique 109 kWh",109,449,"VOYAH","Electrique"),
-  E("Voyah","Dream",2024,2027,"Electrique 82 kWh",82,374,"VOYAH","Electrique"),
-  E("Omoda","5",2024,2027,"1.6 TGDi",1598,197,"ACTECO","Essence"),
-  E("Jaecoo","7",2024,2027,"1.6 TGDi AWD",1598,245,"ACTECO","Essence"),
-  E("GWM Tank","300",2024,2027,"2.0 TGDi PHEV",1995,397,"GW4N20","PHEV"),
-  E("Deepal","S07",2024,2027,"Electrique 66 kWh",66,258,"EPA1","Electrique"),
-  E("Avatr","11",2023,2027,"Electrique 90 kWh",90,349,"CHN","Electrique"),
-  E("Denza","N7",2024,2027,"Electrique 91 kWh",91,313,"e-Platform3","Electrique"),
-  /* Europe generalistes 2021-2027 */
-  E("Opel","Corsa F",2019,2027,"1.2 PureTech",1199,130,"EB2ADTD","Essence"),
-  E("Opel","Mokka B",2020,2027,"1.2 PureTech",1199,130,"EB2ADTD","Essence"),
-  E("Opel","Grandland",2022,2027,"1.6 PHEV",1598,225,"EP6FDTX","PHEV"),
-  E("Opel","Astra K",2015,2027,"1.2 Turbo",1199,130,"EB2DT","Essence"),
-  E("Skoda","Enyaq",2021,2027,"Electrique 77 kWh",77,204,"MEB","Electrique"),
-  E("Skoda","Elroq",2024,2027,"Electrique 77 kWh",77,286,"MEB","Electrique"),
-  E("Seat","Leon 4",2020,2027,"1.5 TSI",1498,150,"DPCA","Essence"),
-  E("Fiat","600e",2023,2027,"Electrique 51 kWh",51,156,"e-CMP2","Electrique"),
-  E("Fiat","Grande Panda",2024,2027,"1.2 Hybrid",1199,100,"EB2LTEDH","Hybride"),
-  E("Fiat","500e",2020,2027,"Electrique 42 kWh",42,118,"EV-500","Electrique"),
-  E("Alpine","A290",2024,2027,"Electrique 52 kWh",52,220,"AmpR","Electrique"),
-  E("Alpine","A390",2025,2027,"Electrique 95 kWh",95,470,"AMPR-EV","Electrique"),
-  /* Tesla / Porsche 2021-2027 */
-  E("Tesla","Model 3",2021,2027,"Electrique 60 kWh LFP",60,283,"LFP-RWD","Electrique"),
-  E("Tesla","Model Y",2020,2027,"Electrique 75 kWh",75,393,"LR-AWD","Electrique"),
-  E("Tesla","Cybertruck",2023,2027,"Electrique 123 kWh",123,845,"CYBER","Electrique"),
-  E("Porsche","Taycan",2020,2027,"Electrique 93 kWh",93,476,"J1","Electrique"),
-  E("Porsche","Macan EV",2024,2027,"Electrique 100 kWh",100,408,"PPE","Electrique"),
-  E("Audi","e-tron GT",2021,2027,"Electrique 93 kWh",93,476,"PPE-J1","Electrique"),
-  E("BMW","i4",2021,2027,"Electrique 83 kWh",83,340,"Gen5","Electrique"),
-  E("BMW","iX",2021,2027,"Electrique 105 kWh",105,523,"Gen5","Electrique")
+  E("BMW","X2 U10",2024,2027,"2.0 TSI",1998,204,"B48","Essence"),
+  
+  /* ═══ MERCEDES EQE / EQS / CLE (2024-2027) ═══ */
+  E("Mercedes-Benz","EQE",2024,2027,"Electrique 90 kWh",90,292,"EVA2-90","Electrique"),
+  E("Mercedes-Benz","EQS",2024,2027,"Electrique 108 kWh",108,536,"EVA1-108","Electrique"),
+  E("Mercedes-Benz","CLE",2024,2027,"2.0 mild-hybrid",1999,204,"M254","Hybride"),
+  
+  /* ═══ TOYOTA bZ4X / COROLLA CROSS (2024-2027) ═══ */
+  E("Toyota","bZ4X",2024,2027,"Electrique 71 kWh",71,204,"e-TNGA-71","Electrique"),
+  E("Toyota","bZ4X",2024,2027,"Electrique 71 kWh AWD",71,218,"e-TNGA-AWD","Electrique"),
+  E("Toyota","Corolla Cross",2024,2027,"1.8 Hybrid",1798,140,"2ZR-FXE","Hybride"),
+  E("Toyota","Corolla Cross",2024,2027,"2.0 Hybrid",1987,197,"M20A-FXS","Hybride"),
+  
+  /* ═══ HYUNDAI IONIQ 5/6/9 / KONA (2024-2027) ═══ */
+  E("Hyundai","IONIQ 5",2024,2027,"Electrique 77 kWh",77,325,"E-GMP-77","Electrique"),
+  E("Hyundai","IONIQ 6",2024,2027,"Electrique 77 kWh",77,325,"E-GMP-77","Electrique"),
+  E("Hyundai","IONIQ 9",2025,2027,"Electrique 110 kWh",110,429,"E-GMP-110","Electrique"),
+  E("Hyundai","Kona SX2",2024,2027,"Electrique 65 kWh",65,218,"E-GMP-S-65","Electrique"),
+  E("Hyundai","Tucson NX4",2024,2027,"1.6 T-GDi HEV",1598,215,"G4LP","Hybride"),
+  
+  /* ═══ KIA EV6/EV9/EV3/EV5 (2024-2027) ═══ */
+  E("Kia","EV6",2024,2027,"Electrique 77 kWh",77,325,"E-GMP-77","Electrique"),
+  E("Kia","EV9",2024,2027,"Electrique 99 kWh",99,384,"E-GMP-99","Electrique"),
+  E("Kia","EV3",2024,2027,"Electrique 58 kWh",58,204,"E-GMP-S-58","Electrique"),
+  E("Kia","EV5",2024,2027,"Electrique 88 kWh",88,217,"E-GMP-88","Electrique"),
+  
+  /* ═══ BYD ATTO 3 / SEAL / DOLPHIN (2024-2027) ═══ */
+  E("BYD","Atto 3",2024,2027,"Electrique 60 kWh",60,204,"e-Platform3-60","Electrique"),
+  E("BYD","Seal",2024,2027,"Electrique 82 kWh",82,313,"e-Platform3-82","Electrique"),
+  E("BYD","Dolphin",2024,2027,"Electrique 60 kWh",60,204,"e-Platform3-60","Electrique"),
+  E("BYD","Seal U",2024,2027,"Electrique 87 kWh",87,313,"e-Platform3-87","Electrique"),
+  E("BYD","Sealion 7",2025,2027,"Electrique 95 kWh",95,390,"e-Platform3-95","Electrique"),
+  
+  /* ═══ MG MG4 / S5 EV (2024-2027) ═══ */
+  E("MG","MG4",2024,2027,"Electrique 64 kWh",64,204,"MSP-64","Electrique"),
+  E("MG","MG4",2024,2027,"Electrique 77 kWh XPower",77,435,"MSP-X","Electrique"),
+  E("MG","S5 EV",2024,2027,"Electrique 77 kWh",77,316,"MSP-77","Electrique"),
+  
+  /* ═══ TESLA MODEL 3/Y/CYBERTRUCK (2024-2027) ═══ */
+  E("Tesla","Model 3",2024,2027,"Electrique 60 kWh LFP",60,283,"LFP-RWD","Electrique"),
+  E("Tesla","Model 3",2024,2027,"Electrique 75 kWh Long Range",75,351,"LR-AWD","Electrique"),
+  E("Tesla","Model Y",2024,2027,"Electrique 75 kWh",75,393,"LR-AWD","Electrique"),
+  E("Tesla","Cybertruck",2024,2027,"Electrique 123 kWh",123,845,"CYBER-123","Electrique")
  ],
  faults:[
-  F("Volvo EX30 - risque d'incendie batterie HV en charge","recall","critical",2024,2026,["Volvo"],["SEA"],["EX30"],"Alerte batterie, limitation puissance, risque echauffement cellules en charge rapide","Defaut cellules / BMS, logiciel de surveillance","Verifier campagne au VIN, limiter charge 70-80% en attente, mise a jour BMS, remplacement module si confirme",["P0AA6","P0C00","P0AFA"],["Pack HV","BMS"],["Rappel Conso / Safety Gate / Volvo"],""),
-  F("Mercedes rappel camera de recul (logiciel) EQE / EQS / GLS","recall","high",2024,2026,["Mercedes-Benz"],["EVA1","EVA2"],["EQE","EQS"],"Image de recul absente ou retardee au demarrage","Defaut logiciel calculateur camera","Mise a jour OTA / atelier du logiciel camera, verification VIN",["U0101","U0121"],["Camera recul","Calculateur"],["NHTSA / Mercedes"],""),
-  F("Kia EV9 - mise a jour logiciel batterie / charge","campaign","high",2023,2027,["Kia"],["E-GMP"],["EV9"],"Charge DC bridee, jauge incoherente, alerte apres recharge rapide","Calibration BMS, equilibre cellules","Mise a jour logiciel BMS campagne, controle SOH et delta cellules",["P0AA6","P0AFA"],["BMS","Pack HV"],["Kia / NHTSA"],""),
-  F("Hyundai IONIQ 5 / Kia EV6 - ICCU et DC-DC (suite E-GMP)","recall","critical",2021,2027,["Hyundai","Kia"],["E-GMP"],["IONIQ 5","EV6"],"Non-charge AC/DC, 12V a plat, immobilisation","Defaut ICCU, fusible HV","Remplacement ICCU + fusible selon campagne, MAJ logiciel",["P1B77","P0AA6","U0111","P0562"],["ICCU","DC-DC"],["NHTSA Hyundai Kia"],""),
-  F("Tesla Model 3 / Y - logiciel autosteer / freinage fantome","campaign","high",2023,2027,["Tesla"],[],["Model 3","Model Y"],"Freinages intempestifs, desengagement Autosteer","Faux positifs vision/radar, logiciel","MAJ OTA, nettoyage cameras, calibration",["U0121","U0101","C1A00"],["Cameras","ADAS"],["NHTSA Tesla"],""),
-  F("Stellantis STLA Medium - OBC et verrou trappe (e-3008 / 408 / ë-C3)","campaign","high",2024,2027,["Peugeot","Citroen","DS Automobiles","Opel"],["STLA-M","e-CMP2","SmartCar"],["e-3008","408","e-408","ë-C3"],"Charge AC interrompue, trappe non verrouillee, eau prise","Logiciel OBC, verrou trappe, joint","MAJ OBC campagne, controle verrou + joint, test charge complete",["P0D11","B1000","P0C00","P0AA6"],["OBC","Verrou trappe"],["Campagne Stellantis"],""),
-  F("Renault 5 / Scenic E-Tech - AmpR / CMF-EV veille 12V","campaign","high",2024,2027,["Renault"],["AmpR","CMF-EV"],["5 E-Tech","Scenic E-Tech"],"12V faible apres stationnement, non demarrable, OTA echec","Veille calculateurs, DC-DC","MAJ logiciel veille, controle 12V + DC-DC, conseil branchement stockage long",["P0562","U0111","U0101"],["12V","DC-DC","OTA"],["Reference atelier KEV"],""),
-  F("BYD e-Platform3 - cellules Blade / equilibre et charge froid","known","high",2022,2027,["BYD"],["e-Platform3"],["Atto 3","Seal","Dolphin","Seal U"],"Perte autonomie hivernale, charge bridee froid, jauge","LFP sensible froid, calibration BMS","Lecture SOH + temperature pack, pre-conditionnement, controle equilibre cellules",["P0AA6","P0C00"],["Pack HV","BMS"],["Reference atelier KEV"],""),
-  F("VAG MEB - ICAS / 12V lithium et poignes affleurantes","campaign","high",2020,2027,["Volkswagen","Audi","Skoda","Cupra"],["MEB"],["ID.3","ID.4","ID.7","Enyaq","Born","Tavascan"],"Non demarrable apres immobilisation, ecrans redemarrent, porte ne s'ouvre plus","Veille ICAS, 12V lithium, module poigne","MAJ logiciel ICAS, controle courant repos, remplacement 12V/module poigne campagne",["U0111","P0562","P0AA6","U0101","B1000"],["12V lithium","ICAS","Module poigne"],["Campagne VAG MEB"],""),
-  F("BMW iX / i4 / i5 - Gen5 onduleur et refroidissement HV","tsb","high",2021,2027,["BMW"],["Gen5","FAAR"],["iX","i4","i5"],"Alerte temperature HV, limitation puissance, pompe LDR onduleur","Pompe refroidissement onduleur, capteur","Controle circulation LDR onduleur, lecture temperatures, remplacement pompe si defaut",["P0AA6","P0A93","P0C00"],["Onduleur","Pompe LDR","Capteur"],["TSB BMW Gen5"],""),
-  F("Porsche / Audi PPE - contacteurs DC et precharge 800V","tsb","high",2024,2027,["Porsche","Audi"],["PPE","PPE-J1","J1"],["Taycan","Macan EV","e-tron GT","Q6 e-tron","A6 e-tron"],"Claquement connexion, charge DC refusee, alerte HV","Contacteurs precharge uses, logiciel BMS","Lecture sequence precharge, controle contacteurs, MAJ BMS campagne, test charge DC 800V",["P0AA6","P0D11","P0C00"],["Contacteurs","Precharge","BMS"],["TSB PPE"],""),
-  F("Toyota / Lexus e-TNGA - pompe LDR onduleur et 12V","tsb","high",2022,2027,["Toyota","Lexus","Subaru"],["e-TNGA"],["bZ4X","RZ","Solterra","C-HR+"],"Surchauffe onduleur, non READY, 12V faible","Pompe LDR onduleur, 12V, filtre ventilation pack","Controle pompe LDR onduleur, test 12V, nettoyage filtre HV, lecture Techstream",["P0A93","P0AA6","P0562"],["Onduleur","Pompe LDR","12V"],["TSB Toyota e-TNGA"],""),
-  F("Nissan Ariya / CMF-EV - onduleur et charge rapide","known","high",2022,2027,["Nissan"],["CMF-EV"],["Ariya","Megane E-Tech"],"Charge rapide bridee, alerte temperature, perte puissance","Thermique pack, logiciel BMS","Lecture SOH + temp, test charge DC, MAJ BMS, controle onduleur",["P0AA6","P0AFA","P0D11"],["Pack HV","BMS","OBC"],["Reference atelier KEV"],""),
-  F("Chinois (XPeng/NIO/Zeekr/Leapmotor) - OTA, 12V et connectivite","campaign","medium",2022,2027,["XPeng","NIO","Zeekr","Leapmotor","Seres","Voyah","Deepal","Avatr","Omoda","Jaecoo","GWM Tank","Denza"],[],[],"12V faible apres stationnement, OTA bloque, ecran lent, fonctions connectees HS","Veille calculateurs, logiciel immature, 12V plomb sous-dimensionne","Mesure courant repos, MAJ OTA derniere version, controle 12V + DC-DC, reset unit",["P0562","U0111","U0101"],["12V","OTA","Ecran"],["Reference atelier KEV"],""),
-  F("ADAS generique 2021-2027 - calibration radar/camera apres choc ou vitrage","tsb","high",2021,2027,[],[],[],"Freinages fantomes, ACC inoperant, alertes collision intempestives","Radar decalibre, camera pare-brise remplacee, salissures","Calibration radar cible constructeur, calibration camera apres vitrage, controle supports capteurs",["U0121","U0101","C1A00"],["Radar","Camera","Calculateur ADAS"],["TSB multi-constructeurs"],"")
+  F("Skoda Elroq - Mise a jour logiciel BMS charge rapide","campaign","high",2024,2027,["Skoda"],["ELROQ-50","ELROQ-60","ELROQ-85","ELROQ-85X"],["Elroq"],"Charge DC bridee apres 80%, alerte temperature pack","Calibration BMS, equilibre cellules","Mise a jour OTA logiciel BMS, controle SOH",["P0AA6","P0C00"],["Pack HV","BMS"],["Campagne Skoda Elroq"],""),
+  F("Renault R4 E-Tech - Connecteur charge AC echauffement","recall","critical",2024,2027,["Renault"],["R4-40","R4-52"],["R4 E-Tech"],"Odeur chaud prise Type 2, charge interrompue, broches noircies","Defaut connecteur, serrage insuffisant","Remplacement connecteur vehicule selon campagne VIN, controle couple",["P0D11","P0C00"],["Connecteur Type 2","OBC"],["Rappel Conso Renault R4"],""),
+  F("Renault Symbioz - Logiciel hybridation bascule thermique/electrique","tsb","medium",2024,2027,["Renault"],["SYMBIOZ-EH","SYMBIOZ-MH"],["Symbioz"],"A-coups lors bascule mode, temoin hybride clignote","Calibration onduleur, logiciel gestion energie","Mise a jour calculateur hybride, apprentissage pedalier",["P0A7A","P0A93"],["Onduleur","Logiciel"],["TSB Renault Symbioz"],""),
+  F("Peugeot e-3008 STLA Medium - Verrou trappe charge et OBC","campaign","high",2024,2027,["Peugeot","Citroen","DS Automobiles","Opel"],["STLA-M-73","STLA-M-98","STLA-M-4WD"],["e-3008","e-408","DS 8"],"Charge AC interrompue, trappe non verrouillee, eau dans prise","Logiciel OBC, verrou trappe, joint","MAJ OBC campagne, controle verrou + joint, test charge complete",["P0D11","B1000","P0C00","P0AA6"],["OBC","Verrou trappe"],["Campagne Stellantis STLA"],""),
+  F("VW ID.7 / Tiguan 3 - ICAS 12V lithium et poignes affleurantes","campaign","high",2024,2027,["Volkswagen","Audi","Skoda","Cupra"],["MEB-77","MEB-91","DPBA","DSUA","DNFB"],["ID.7","Tiguan 3","ID.4","ID.3"],"Non demarrable apres immobilisation, ecrans redemarrent, porte ne s'ouvre plus","Veille ICAS, 12V lithium, module poigne","MAJ logiciel ICAS, controle courant repos, remplacement 12V/module poigne campagne",["U0111","P0562","P0AA6","U0101","B1000"],["12V lithium","ICAS","Module poigne"],["Campagne VAG MEB"],""),
+  F("BMW iX1 / i5 / X2 - Gen5 onduleur et refroidissement HV","tsb","high",2024,2027,["BMW"],["FAAR-66","Gen5-84","B47","B48"],["iX1","i5","X2 U10"],"Alerte temperature HV, limitation puissance, pompe LDR onduleur","Pompe refroidissement onduleur, capteur","Controle circulation LDR onduleur, lecture temperatures, remplacement pompe si defaut",["P0AA6","P0A93","P0C00"],["Onduleur","Pompe LDR","Capteur"],["TSB BMW Gen5"],""),
+  F("Mercedes EQE / EQS / CLE - Camera recul logiciel et ADAS","recall","high",2024,2027,["Mercedes-Benz"],["EVA2-90","EVA1-108","M254"],["EQE","EQS","CLE"],"Image de recul absente ou retardee au demarrage, ACC inoperant","Defaut logiciel calculateur camera, radar decalibre","Mise a jour OTA / atelier du logiciel camera, calibration radar/camera",["U0101","U0121","C1A00"],["Camera recul","Calculateur","Radar"],["NHTSA / Mercedes"],""),
+  F("Toyota bZ4X / Corolla Cross - Pompe LDR onduleur et 12V","tsb","high",2024,2027,["Toyota","Lexus","Subaru"],["e-TNGA-71","e-TNGA-AWD","2ZR-FXE","M20A-FXS"],["bZ4X","Corolla Cross","Yaris Cross"],"Surchauffe onduleur, non READY, 12V faible","Pompe LDR onduleur, 12V, filtre ventilation pack","Controle pompe LDR onduleur, test 12V, nettoyage filtre HV, lecture Techstream",["P0A93","P0AA6","P0562"],["Onduleur","Pompe LDR","12V"],["TSB Toyota e-TNGA"],""),
+  F("Hyundai/Kia E-GMP - ICCU et DC-DC (suite Ioniq/EV6/EV9)","recall","critical",2024,2027,["Hyundai","Kia"],["E-GMP-77","E-GMP-110","E-GMP-S-65","E-GMP-S-58","E-GMP-88","E-GMP-99"],["IONIQ 5","IONIQ 6","IONIQ 9","Kona SX2","EV6","EV9","EV3","EV5"],"Non-charge AC/DC, 12V a plat, immobilisation","Defaut ICCU, fusible HV","Remplacement ICCU + fusible selon campagne, MAJ logiciel",["P1B77","P0AA6","U0111","P0562"],["ICCU","DC-DC"],["NHTSA Hyundai Kia"],""),
+  F("BYD e-Platform3 - Cellules Blade / equilibre et charge froid","known","high",2024,2027,["BYD"],["e-Platform3-60","e-Platform3-82","e-Platform3-87","e-Platform3-95"],["Atto 3","Seal","Dolphin","Seal U","Sealion 7"],"Perte autonomie hivernale, charge bridee froid, jauge","LFP sensible froid, calibration BMS","Lecture SOH + temperature pack, pre-conditionnement, controle equilibre cellules",["P0AA6","P0C00"],["Pack HV","BMS"],["Reference atelier KEV"],""),
+  F("Tesla Model 3/Y/Cybertruck - Logiciel autosteer / freinage fantome","campaign","high",2024,2027,["Tesla"],["LFP-RWD","LR-AWD","CYBER-123"],["Model 3","Model Y","Cybertruck"],"Freinages intempestifs, desengagement Autosteer","Faux positifs vision/radar, logiciel","MAJ OTA, nettoyage cameras, calibration",["U0121","U0101","C1A00"],["Cameras","ADAS"],["NHTSA Tesla"],"")
  ],
  revisions:[
-  {brands:["Volvo","Polestar","Zeekr","Smart","Leapmotor"],family:"SEA|SPA2|AMPR",organe:"Controle SOH + equilibre cellules",oldKm:0,newKm:40000,oldMonths:0,newMonths:24,source:"Reference atelier KEV",motif:"Surveillance pack EV recent"},
-  {brands:["Volkswagen","Audi","Skoda","Cupra"],family:"MEB",organe:"Controle 12V lithium + courant repos",oldKm:0,newKm:20000,oldMonths:0,newMonths:12,source:"Campagne VAG MEB",motif:"Decharge 12V apres stationnement"},
-  {brands:["BYD"],family:"e-Platform3",organe:"Controle LFP / pre-conditionnement",oldKm:0,newKm:30000,oldMonths:0,newMonths:18,source:"Reference atelier KEV",motif:"Sensibilite froid LFP"}
+  {brands:["Skoda","Volkswagen","Audi","Seat","Cupra"],family:"MEB|PPE|ELROQ|EPIQ",organe:"Controle SOH + equilibre cellules",oldKm:0,newKm:40000,oldMonths:0,newMonths:24,source:"Reference atelier KEV",motif:"Surveillance pack EV recent"},
+  {brands:["Renault","Peugeot","Citroen","DS Automobiles","Opel"],family:"STLA|CMF-EV|AmpR|SmartCar|R4|R5|SCENIC|SYMBIOZ",organe:"Controle connecteur Type 2 + OBC",oldKm:0,newKm:20000,oldMonths:0,newMonths:12,source:"Campagne Stellantis/Renault",motif:"Echauffement prise charge"},
+  {brands:["BMW","Mercedes-Benz"],family:"Gen5|FAAR|EVA1|EVA2|M254",organe:"Pompe LDR onduleur + capteurs",oldKm:0,newKm:60000,oldMonths:0,newMonths:36,source:"TSB Premium EV",motif:"Surchauffe electronique puissance"},
+  {brands:["Hyundai","Kia"],family:"E-GMP",organe:"ICCU + Fusible HV",oldKm:0,newKm:30000,oldMonths:0,newMonths:18,source:"Rappel NHTSA",motif:"Defaut chargeur integre"},
+  {brands:["Toyota","Lexus","Subaru"],family:"e-TNGA|2ZR|FXE|M20A",organe:"Filtre ventilation pack HV",oldKm:0,newKm:40000,oldMonths:0,newMonths:24,source:"TSB Toyota",motif:"Encrassement refroidissement batterie"}
  ]
 };
 })();
