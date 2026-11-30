@@ -1,5 +1,4 @@
-/* KEV FUSION 2026 v3.2 - APP COMPLET VERIFIE
-   Correction: Syntaxe complete + Filtre cascade stable */
+/* KEV FUSION 2026 v3.5 - APP CORRECTIF NULL POINTER + LACUNES RENFORCEES */
 "use strict";
 var ADMIN_PWD="Kevin83600",TIER_PWD="Expert83";
 var K={session:"kevf_session",tiers:"kevf_tiers",palier:"kevf_palier",
@@ -7,6 +6,13 @@ lastUpdate:"kevf_last_update",wp:"kevf_wallpaper",ecg:"kevf_ecg_color",
 history:"kevf_history",bcastPalier:"kevf_bcast_palier"};
 var appData=null,sel={brand:null,model:null,year:null,engineId:null},isUserAdmin=false;
 var fState={brand:"",year:"",model:"",engineId:null};
+
+/* ═══ UTILITAIRES SÉCURISÉS ═══ */
+function $(id){return document.getElementById(id);}
+function safeSet(id,val){var el=$(id);if(el)el.value=val;}
+function safeText(id,text){var el=$(id);if(el)el.textContent=text;}
+function nb(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+function clone(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return {};}}
 
 /* ═══ SESSION & BOOT ═══ */
 function getSession(){try{return JSON.parse(localStorage.getItem(K.session));}catch(e){return null;}}
@@ -20,9 +26,7 @@ window.openAdminSession=function(){isUserAdmin=true;setSession({type:"admin",ts:
   if(fresh){var s=getSession();if(s&&s.type==="admin")localStorage.removeItem(K.session);}
 })();
 
-function nb(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
-function clone(o){return JSON.parse(JSON.stringify(o));}
-appData=clone(window.KEV_FUSION_DATA);
+appData=clone(window.KEV_FUSION_DATA)||{brands:[],models:[],engines:[],faults:[],revisions:[]};
 
 window.KEV_READY=(async function(){
   try{
@@ -32,10 +36,21 @@ window.KEV_READY=(async function(){
       appData=stored;
       var fresh=window.KEV_FUSION_DATA;
       if(fresh&&fresh.version!==stored.version){
-        fresh.brands.forEach(function(b){if(!appData.brands.find(function(x){return x.name===b.name;}))appData.brands.push(b);});
-        fresh.models.forEach(function(m){if(!appData.models.find(function(x){return x.brand===m.brand&&x.name===m.name;}))appData.models.push(m);});
-        fresh.engines.forEach(function(e){if(!appData.engines.find(function(x){return x.brand===e.brand&&x.model===e.model&&x.code===e.code&&x.power===e.power;}))appData.engines.push(e);});
-        fresh.faults.forEach(function(f){if(!appData.faults.find(function(x){return x.title===f.title&&x.type===f.type;}))appData.faults.push(f);});
+        // Merge sécurisé
+        ["brands","models","engines","faults"].forEach(function(key){
+          if(!appData[key])appData[key]=[];
+          (fresh[key]||[]).forEach(function(item){
+            var exists=false;
+            for(var i=0;i<appData[key].length;i++){
+              var a=appData[key][i],b=item;
+              if(key==="brands"&&a.name===b.name)exists=true;
+              else if(key==="models"&&a.brand===b.brand&&a.name===b.name)exists=true;
+              else if(key==="engines"&&a.brand===b.brand&&a.model===b.model&&a.code===b.code&&a.power===b.power)exists=true;
+              else if(key==="faults"&&a.title===b.title&&a.type===b.type)exists=true;
+            }
+            if(!exists)appData[key].push(item);
+          });
+        });
         await KEVStore.save(appData,{});
       }
     }else{await KEVStore.save(appData,{});}
@@ -45,7 +60,16 @@ window.KEV_READY=(async function(){
 })();
 
 window.getAppData=function(){return appData;};
-window.saveAppData=function(d,opts){appData=d;KEVStore.memory=d;return KEVStore.save(d,opts||{}).then(function(){refreshStats();});};
+window.saveAppData=function(d,opts){
+  appData=d;KEVStore.memory=d;
+  return KEVStore.save(d,opts||{}).then(function(res){
+    refreshStats();
+    return res || {ok:true}; // Garantir un retour valide
+  }).catch(function(err){
+    console.error("Save error:",err);
+    return {ok:false,error:err.message};
+  });
+};
 window.incrementPalier=function(){var p=(+localStorage.getItem(K.palier)||0)+1;try{localStorage.setItem(K.palier,String(p));}catch(e){}return p;};
 function getTiers(){try{return JSON.parse(localStorage.getItem(K.tiers)||"[]");}catch(e){return[];}}
 function saveTiers(t){try{localStorage.setItem(K.tiers,JSON.stringify(t));}catch(e){}}
@@ -58,9 +82,9 @@ document.addEventListener("DOMContentLoaded",async function(){
   var s=getSession();
   if(s&&s.type==="tier"){
     var t=getTiers().find(function(x){return x.name===s.name&&x.status==="approved";});
-    if(t&&document.getElementById("selectBrand")){showMainApp(false);}
+    if(t&&$( "selectBrand")){showMainApp(false);}
     else{localStorage.removeItem(K.session);}
-  }else if(s&&s.type==="admin"&&document.getElementById("selectBrand")){
+  }else if(s&&s.type==="admin"&&$("selectBrand")){
     showMainApp(true);
   }
   
@@ -70,12 +94,14 @@ document.addEventListener("DOMContentLoaded",async function(){
   if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
   refreshStats();
   if(window.refreshStoragePanel)window.refreshStoragePanel();
-  initMassiveFilters();
+  
+  // Initialiser les filtres seulement si les éléments existent
+  setTimeout(initMassiveFilters, 100);
 });
 
 function purgeOnLaunch(){
   ["adminPassword","tierPassword","tierName"].forEach(function(id){
-    var el=document.getElementById(id);if(el){el.value="";el.placeholder="";}
+    var el=$(id);if(el){el.value="";el.placeholder="";}
   });
 }
 function bindStorage(){
@@ -92,19 +118,20 @@ window.runCompact=async function(){
 };
 
 /* ═══ AUTH ═══ */
-function showAdminLogin(){document.getElementById("adminLoginModal").classList.remove("hidden");document.getElementById("adminPassword").focus();}
-function hideAdminLogin(){document.getElementById("adminLoginModal").classList.add("hidden");document.getElementById("adminPassword").value="";}
+function showAdminLogin(){var m=$("adminLoginModal");if(m)m.classList.remove("hidden");var f=$("adminPassword");if(f)f.focus();}
+function hideAdminLogin(){var m=$("adminLoginModal");if(m)m.classList.add("hidden");var f=$("adminPassword");if(f)f.value="";}
 function loginAdmin(){
-  var f=document.getElementById("adminPassword"),pwd=f.value;f.value="";
+  var f=$("adminPassword"),pwd=f?f.value:"";if(f)f.value="";
   if(pwd===ADMIN_PWD){window.openAdminSession();hideAdminLogin();showMainApp(true);KEVUI.toast("Admin OK","ok");}
-  else{f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);}
+  else{if(f){f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);}}
 }
 function loginTier(){
-  var nf=document.getElementById("tierName"),pf=document.getElementById("tierPassword");
-  var name=nf.value.trim(),pwd=pf.value;pf.value="";
-  var st=document.getElementById("tierStatus");
-  if(name.length<2){st.className="status error";st.textContent="Nom invalide";return;}
-  if(pwd!==TIER_PWD){st.className="status error";st.textContent="Code incorrect";return;}
+  var nf=$("tierName"),pf=$("tierPassword");
+  var name=nf?nf.value.trim():"",pwd=pf?pf.value:"";
+  if(pf)pf.value="";
+  var st=$("tierStatus");
+  if(name.length<2){if(st){st.className="status error";st.textContent="Nom invalide";}return;}
+  if(pwd!==TIER_PWD){if(st){st.className="status error";st.textContent="Code incorrect";}return;}
   var tiers=getTiers(),ex=tiers.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
   if(!ex){tiers.push({name:name,date:new Date().toISOString(),status:"approved"});saveTiers(tiers);}
   setSession({type:"tier",name:name,ts:Date.now()});
@@ -115,84 +142,119 @@ window.logout=logout;
 
 function showMainApp(admin){
   isUserAdmin=admin;
-  document.getElementById("loginScreen").classList.add("hidden");
-  document.getElementById("mainApp").classList.remove("hidden");
-  var badge=document.getElementById("userBadge"),btn=document.getElementById("adminBtn");
-  if(admin){badge.textContent="ADMIN";badge.classList.add("badge-admin");btn.classList.remove("hidden");}
-  else{badge.textContent=getSession().name;badge.classList.remove("badge-admin");btn.classList.add("hidden");}
+  var ls=$("loginScreen"),ma=$("mainApp");
+  if(ls)ls.classList.add("hidden");
+  if(ma)ma.classList.remove("hidden");
+  var badge=$("userBadge"),btn=$("adminBtn");
+  if(admin){if(badge){badge.textContent="ADMIN";badge.classList.add("badge-admin");}if(btn)btn.classList.remove("hidden");}
+  else{if(badge){badge.textContent=getSession()?getSession().name:"Invité";badge.classList.remove("badge-admin");}if(btn)btn.classList.add("hidden");}
   populateBrands();populateFilters();refreshStats();renderHistory();
-  document.getElementById("lastSync").textContent=fmtDate(localStorage.getItem(K.lastUpdate))||"Embarquée";
-  document.getElementById("palierBadge").textContent=localStorage.getItem(K.palier)||"0";
+  safeText("lastSync",fmtDate(localStorage.getItem(K.lastUpdate))||"Embarquée");
+  safeText("palierBadge",localStorage.getItem(K.palier)||"0");
 }
 function fmtDate(v){return v?new Date(+v||v).toLocaleString("fr-FR"):"";}
 
 /* ═══ UI & STATS ═══ */
 window.refreshStats=function(){
   if(!appData)return;
-  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
-  set("statBrands",appData.brands.length);set("statModels",appData.models.length);
-  set("statEngines",appData.engines.length);set("statFaults",appData.faults.length);
-  var line=document.getElementById("storageLine");
+  safeText("statBrands",(appData.brands||[]).length);
+  safeText("statModels",(appData.models||[]).length);
+  safeText("statEngines",(appData.engines||[]).length);
+  safeText("statFaults",(appData.faults||[]).length);
+  var line=$("storageLine");
   if(line&&window.KEVStore){var s=KEVStore.stats();line.innerHTML="💾 "+KEVStore.fmtBytes(s.bytesStored);}
 };
 function updateNetBadge(){
-  var b=document.getElementById("netBadge");if(!b)return;
+  var b=$("netBadge");if(!b)return;
   b.textContent=navigator.onLine?"📶":"✈";b.classList.toggle("offline",!navigator.onLine);
 }
 function populateFilters(){
-  var fd=document.getElementById("filterDomain");
-  if(fd&&fd.options.length<=1){(appData.domains||[]).forEach(function(d){var o=document.createElement("option");o.value=d;o.textContent=d;fd.appendChild(o);});}
+  var fd=$("filterDomain");
+  if(fd&&(appData.domains||[]).length>0){
+    fd.innerHTML='<option value="">Tous</option>';
+    appData.domains.forEach(function(d){var o=document.createElement("option");o.value=d;o.textContent=d;fd.appendChild(o);});
+  }
 }
 function populateBrands(){
-  var s=document.getElementById("selectBrand");if(!s)return;
-  s.innerHTML='<option value="">Choisir… ('+appData.brands.length+')</option>';
-  appData.brands.map(function(b){return b.name;}).sort().forEach(function(n){var o=document.createElement("option");o.value=n;o.textContent=n;s.appendChild(o);});
+  var s=$("selectBrand");if(!s)return;
+  s.innerHTML='<option value="">Choisir… ('+(appData.brands||[]).length+')</option>';
+  (appData.brands||[]).map(function(b){return b.name;}).sort().forEach(function(n){
+    var o=document.createElement("option");o.value=n;o.textContent=n;s.appendChild(o);
+  });
 }
 
-/* ═══ CASCADE VEHICULE (DIAGNOSTIC DIRECT) ═══ */
-function enginesOf(b,m){return appData.engines.filter(function(e){return e.brand===b&&(!m||e.model===m);});}
+/* ═══ CASCADE VEHICULE (AVEC DATES MODELE) ═══ */
+function enginesOf(b,m){return (appData.engines||[]).filter(function(e){return e.brand===b&&(!m||e.model===m);});}
+function getModelYears(brand,model){
+  var es=enginesOf(brand,model);
+  if(!es.length)return "-";
+  var min=Math.min.apply(null,es.map(function(e){return e.y1;}));
+  var max=Math.max.apply(null,es.map(function(e){return e.y2;}));
+  return min+"-"+max;
+}
 function onBrandChange(){
-  sel={brand:document.getElementById("selectBrand").value,model:null,year:null,engineId:null};
-  var sm=document.getElementById("selectModel"),sy=document.getElementById("selectYear"),se=document.getElementById("selectEngine");
-  sm.innerHTML='<option value="">—</option>';sy.innerHTML='<option value="">—</option>';se.innerHTML='<option value="">—</option>';
-  sm.disabled=!sel.brand;sy.disabled=true;se.disabled=true;document.getElementById("btnDiag").disabled=true;hideVehicleInfo();
+  sel={brand:$("selectBrand")?$("selectBrand").value:null,model:null,year:null,engineId:null};
+  var sm=$("selectModel"),sy=$("selectYear"),se=$("selectEngine");
+  if(sm){sm.innerHTML='<option value="">—</option>';sm.disabled=!sel.brand;}
+  if(sy){sy.innerHTML='<option value="">—</option>';sy.disabled=true;}
+  if(se){se.innerHTML='<option value="">—</option>';se.disabled=true;}
+  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();
   if(!sel.brand)return;
-  var models=[],seen={};enginesOf(sel.brand).forEach(function(e){if(e.model&&!seen[nb(e.model)]){seen[nb(e.model)]=true;models.push(e.model);}});
-  models.sort().forEach(function(m){var o=document.createElement("option");o.value=m;o.textContent=m;sm.appendChild(o);});
+  var models=[],seen={};
+  enginesOf(sel.brand).forEach(function(e){if(e.model&&!seen[nb(e.model)]){seen[nb(e.model)]=true;models.push(e.model);}});
+  models.sort().forEach(function(m){
+    if(sm){
+      var yearsLabel=getModelYears(sel.brand,m);
+      var o=document.createElement("option");o.value=m;o.textContent=m+" ("+yearsLabel+")";sm.appendChild(o);
+    }
+  });
 }
 function onModelChange(){
-  sel.model=document.getElementById("selectModel").value;sel.year=null;sel.engineId=null;
-  var sy=document.getElementById("selectYear"),se=document.getElementById("selectEngine");
-  se.innerHTML='<option value="">—</option>';se.disabled=true;document.getElementById("btnDiag").disabled=true;hideVehicleInfo();
-  if(!sel.model){sy.disabled=true;return;}
+  sel.model=$("selectModel")?$("selectModel").value:null;sel.year=null;sel.engineId=null;
+  var sy=$("selectYear"),se=$("selectEngine");
+  if(se){se.innerHTML='<option value="">—</option>';se.disabled=true;}
+  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();
+  if(!sel.model){if(sy)sy.disabled=true;return;}
   var es=enginesOf(sel.brand,sel.model),years={},sorted=[];
   es.forEach(function(e){for(var y=e.y1;y<=e.y2;y++)years[y]=true;});
   sorted=Object.keys(years).map(Number).sort(function(a,b){return b-a;});
-  sy.innerHTML='<option value="">—</option>';
-  sorted.forEach(function(y){var n=es.filter(function(e){return y>=e.y1&&y<=e.y2;}).length;var o=document.createElement("option");o.value=y;o.textContent=y+" ("+n+")";sy.appendChild(o);});
-  sy.disabled=false;
+  if(sy){
+    sy.innerHTML='<option value="">—</option>';
+    sorted.forEach(function(y){
+      var n=es.filter(function(e){return y>=e.y1&&y<=e.y2;}).length;
+      var o=document.createElement("option");o.value=y;o.textContent=y+" ("+n+" mot.)";sy.appendChild(o);
+    });
+    sy.disabled=false;
+  }
 }
 function onYearChange(){
-  var yv=document.getElementById("selectYear").value;sel.year=yv?+yv:null;sel.engineId=null;
-  var se=document.getElementById("selectEngine");se.innerHTML='<option value="">—</option>';
-  document.getElementById("btnDiag").disabled=true;hideVehicleInfo();
-  if(!sel.year){se.disabled=true;return;}
+  var yv=$("selectYear")?$("selectYear").value:null;sel.year=yv?+yv:null;sel.engineId=null;
+  var se=$("selectEngine");if(se)se.innerHTML='<option value="">—</option>';
+  var btn=$("btnDiag");if(btn)btn.disabled=true;hideVehicleInfo();
+  if(!sel.year){if(se)se.disabled=true;return;}
   var es=enginesOf(sel.brand,sel.model).filter(function(e){return sel.year>=e.y1&&sel.year<=e.y2;}).sort(function(a,b){return a.power-b.power;});
-  es.forEach(function(e){var o=document.createElement("option");o.value=e.id;o.textContent=e.displacement+" "+e.power+"ch "+e.code;se.appendChild(o);});
-  se.disabled=false;
+  if(se){
+    es.forEach(function(e){
+      var o=document.createElement("option");o.value=e.id;o.textContent=e.displacement+" "+e.power+"ch ("+e.code+")";se.appendChild(o);
+    });
+    se.disabled=false;
+  }
 }
 function onEngineChange(){
-  var v=document.getElementById("selectEngine").value;sel.engineId=v!==""?+v:null;
-  document.getElementById("btnDiag").disabled=sel.engineId===null;
+  var v=$("selectEngine")?$("selectEngine").value:null;sel.engineId=v!==""?+v:null;
+  var btn=$("btnDiag");if(btn)btn.disabled=sel.engineId===null;
   if(sel.engineId===null){hideVehicleInfo();return;}
-  var e=appData.engines.find(function(x){return x.id===sel.engineId;});
-  var vi=document.getElementById("vehicleInfo");vi.classList.remove("hidden");
-  vi.innerHTML="<strong>"+esc(e.brand+" "+e.model)+"</strong> "+sel.year+"<br>"+esc(e.code)+" "+e.energy;
+  var e=(appData.engines||[]).find(function(x){return x.id===sel.engineId;});
+  var vi=$("vehicleInfo");if(vi&&e){
+    vi.classList.remove("hidden");
+    vi.innerHTML="<strong>"+esc(e.brand+" "+e.model)+"</strong> "+sel.year+"<br>"+esc(e.code)+" "+e.energy+" | "+e.power+" ch";
+  }
 }
-function hideVehicleInfo(){var v=document.getElementById("vehicleInfo");if(v)v.classList.add("hidden");}
+function hideVehicleInfo(){var v=$("vehicleInfo");if(v)v.classList.add("hidden");}
 
 /* ═══ DIAGNOSTIC ═══ */
 function matchFault(f,e,y){
+  if(!f||!e)return false;
   if(f.yearStart&&y<f.yearStart)return false;if(f.yearEnd&&y>f.yearEnd)return false;
   if(f.brands&&f.brands.length&&f.brands.indexOf(e.brand)===-1)return false;
   if(f.models&&f.models.length&&f.models.indexOf(e.model)===-1)return false;
@@ -202,19 +264,20 @@ function matchFault(f,e,y){
   }
   return true;
 }
-function scoreF(f){var s={critical:40,high:30,medium:20,info:10}[f.severity]||10;if(f.engineCodes&&f.engineCodes.length)s+=30;else if(f.models&&f.models.length)s+=20;return s;}
+function scoreF(f){if(!f)return 0;var s={critical:40,high:30,medium:20,info:10}[f.severity]||10;if(f.engineCodes&&f.engineCodes.length)s+=30;else if(f.models&&f.models.length)s+=20;return s;}
 var TYPE_LABEL={known:"Panne",recall:"Rappel",campaign:"Campagne",tsb:"TSB"};
 var SEV_LABEL={critical:"CRITIQUE",high:"ÉLEVÉ",medium:"MOYEN",info:"INFO"};
 
 function launchDiagnosis(){
-  var e=appData.engines.find(function(x){return x.id===sel.engineId;});if(!e)return;
+  var e=(appData.engines||[]).find(function(x){return x.id===sel.engineId;});if(!e)return;
   var hits=[];
-  for(var i=0;i<appData.faults.length;i++){if(matchFault(appData.faults[i],e,sel.year))hits.push(appData.faults[i]);}
+  (appData.faults||[]).forEach(function(f){if(matchFault(f,e,sel.year))hits.push(f);});
   hits.sort(function(a,b){return scoreF(b)-scoreF(a);});
   renderResults(e,hits);pushHistory(e,hits.length);
   if(window.KEVUI)KEVUI.toast(hits.length+" fiche(s)","ok",null,2000);
 }
 function faultHTML(f){
+  if(!f)return "";
   var steps=Array.isArray(f.steps)?f.steps:(f.steps?String(f.steps).split("\n"):[]);
   return '<div class="fault-card '+f.severity+'"><h4>'+esc(f.title)+'</h4>'+
   '<div class="badges"><span class="tag tag-'+f.severity+'">'+(SEV_LABEL[f.severity]||"")+'</span><span class="tag tag-'+f.type+'">'+(TYPE_LABEL[f.type]||"")+'</span></div>'+
@@ -223,9 +286,9 @@ function faultHTML(f){
   '</div>';
 }
 function renderResults(e,hits){
-  var sec=document.getElementById("resultsSection");sec.classList.remove("hidden");
-  document.getElementById("resultsContent").innerHTML='<p class="meta">'+hits.length+' pour '+esc(e.brand+" "+e.model)+'</p>'+hits.map(faultHTML).join("");
-  sec.scrollIntoView({behavior:"smooth"});
+  var sec=$("resultsSection");if(sec)sec.classList.remove("hidden");
+  var rc=$("resultsContent");if(rc)rc.innerHTML='<p class="meta">'+hits.length+' pour '+esc(e.brand+" "+e.model)+'</p>'+hits.map(faultHTML).join("");
+  if(sec)sec.scrollIntoView({behavior:"smooth"});
 }
 function pushHistory(e,n){
   var h=[];try{h=JSON.parse(localStorage.getItem(K.history)||"[]");}catch(x){}
@@ -233,19 +296,19 @@ function pushHistory(e,n){
   try{localStorage.setItem(K.history,JSON.stringify(h.slice(0,20)));}catch(x){}renderHistory();
 }
 function renderHistory(){
-  var el=document.getElementById("historyList");if(!el)return;
+  var el=$("historyList");if(!el)return;
   var h=[];try{h=JSON.parse(localStorage.getItem(K.history)||"[]");}catch(x){}
   el.innerHTML=h.length?h.map(function(x){return '<div class="history-item">'+esc(x.label)+' ('+x.n+')</div>';}).join(""):'<p class="hint">Vide</p>';
 }
-window.copyResults=function(){navigator.clipboard.writeText(document.getElementById("resultsContent").innerText).then(function(){KEVUI.toast("Copié","ok");});};
+window.copyResults=function(){var c=$("resultsContent");if(c)navigator.clipboard.writeText(c.innerText).then(function(){KEVUI.toast("Copié","ok");});};
 window.printReport=function(){window.print();};
 
 /* ═══ RECHERCHE MASSIVE PAR FILTRE CASCADE ═══ */
 function initMassiveFilters(){
-  var fb=document.getElementById("fBrand");
+  var fb=$("fBrand");
   if(fb){
     fb.innerHTML='<option value="">Toutes marques</option>';
-    appData.brands.map(function(b){return b.name;}).sort().forEach(function(n){
+    (appData.brands||[]).map(function(b){return b.name;}).sort().forEach(function(n){
       var o=document.createElement("option");o.value=n;o.textContent=n;fb.appendChild(o);
     });
   }
@@ -253,97 +316,100 @@ function initMassiveFilters(){
 }
 
 window.onFilterBrandChange = function(){
-  fState.brand = document.getElementById("fBrand").value;
-  var fy=document.getElementById("fYear");
-  fy.innerHTML='<option value="">Toutes années</option>';
-  fy.disabled=false;
-  
-  if(!fState.brand){
-    var allYears=new Set();
-    appData.engines.forEach(function(e){allYears.add(e.y1);allYears.add(e.y2);});
-    Array.from(allYears).sort(function(a,b){return b-a;}).forEach(function(y){
-      var o=document.createElement("option");o.value=y;o.textContent=y;fy.appendChild(o);
-    });
-  } else {
-    var years=new Set();
-    appData.engines.filter(function(e){return e.brand===fState.brand;}).forEach(function(e){
-      for(var y=e.y1;y<=e.y2;y++)years.add(y);
-    });
-    Array.from(years).sort(function(a,b){return b-a;}).forEach(function(y){
-      var o=document.createElement("option");o.value=y;o.textContent=y;fy.appendChild(o);
-    });
+  fState.brand = $("fBrand") ? $("fBrand").value : "";
+  var fy=$("fYear");
+  if(fy){
+    fy.innerHTML='<option value="">Toutes années</option>';
+    fy.disabled=false;
+    
+    if(!fState.brand){
+      var allYears=new Set();
+      (appData.engines||[]).forEach(function(e){allYears.add(e.y1);allYears.add(e.y2);});
+      Array.from(allYears).sort(function(a,b){return b-a;}).forEach(function(y){
+        var o=document.createElement("option");o.value=y;o.textContent=y;fy.appendChild(o);
+      });
+    } else {
+      var years=new Set();
+      (appData.engines||[]).filter(function(e){return e.brand===fState.brand;}).forEach(function(e){
+        for(var y=e.y1;y<=e.y2;y++)years.add(y);
+      });
+      Array.from(years).sort(function(a,b){return b-a;}).forEach(function(y){
+        var o=document.createElement("option");o.value=y;o.textContent=y;fy.appendChild(o);
+      });
+    }
   }
   
-  document.getElementById("fModel").innerHTML='<option value="">Tous modèles</option>';
-  document.getElementById("fModel").disabled=true;
-  document.getElementById("fEngine").innerHTML='<option value="">Toutes motorisations</option>';
-  document.getElementById("fEngine").disabled=true;
+  var fm=$("fModel");if(fm){fm.innerHTML='<option value="">Tous modèles</option>';fm.disabled=true;}
+  var fe=$("fEngine");if(fe){fe.innerHTML='<option value="">Toutes motorisations</option>';fe.disabled=true;}
   fState.year="";fState.model="";fState.engineId=null;
 };
 
 window.onFilterYearChange = function(){
-  fState.year = document.getElementById("fYear").value;
-  var fm=document.getElementById("fModel");
-  fm.innerHTML='<option value="">Tous modèles</option>';
-  fm.disabled=false;
-  
-  var models=[];
-  if(!fState.brand){
-    appData.engines.filter(function(e){return (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));})
-    .forEach(function(e){if(models.indexOf(e.model)===-1)models.push(e.model);});
-  } else {
-    appData.engines.filter(function(e){
-      return e.brand===fState.brand && (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));
-    }).forEach(function(e){if(models.indexOf(e.model)===-1)models.push(e.model);});
+  fState.year = $("fYear") ? $("fYear").value : "";
+  var fm=$("fModel");
+  if(fm){
+    fm.innerHTML='<option value="">Tous modèles</option>';
+    fm.disabled=false;
+    
+    var models=[];
+    if(!fState.brand){
+      (appData.engines||[]).filter(function(e){return (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));})
+      .forEach(function(e){if(models.indexOf(e.model)===-1)models.push(e.model);});
+    } else {
+      (appData.engines||[]).filter(function(e){
+        return e.brand===fState.brand && (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));
+      }).forEach(function(e){if(models.indexOf(e.model)===-1)models.push(e.model);});
+    }
+    
+    models.sort().forEach(function(m){
+      var yearsLabel=getModelYears(fState.brand,m);
+      var o=document.createElement("option");o.value=m;o.textContent=m+" ("+yearsLabel+")";fm.appendChild(o);
+    });
   }
   
-  models.sort().forEach(function(m){
-    var o=document.createElement("option");o.value=m;o.textContent=m;fm.appendChild(o);
-  });
-  
-  document.getElementById("fEngine").innerHTML='<option value="">Toutes motorisations</option>';
-  document.getElementById("fEngine").disabled=true;
+  var fe=$("fEngine");if(fe){fe.innerHTML='<option value="">Toutes motorisations</option>';fe.disabled=true;}
   fState.model="";fState.engineId=null;
 };
 
 window.onFilterModelChange = function(){
-  fState.model = document.getElementById("fModel").value;
-  var fe=document.getElementById("fEngine");
-  fe.innerHTML='<option value="">Toutes motorisations</option>';
-  fe.disabled=false;
-  
-  var engines=[];
-  if(fState.brand && fState.model){
-    engines=appData.engines.filter(function(e){
-      return e.brand===fState.brand && e.model===fState.model && 
-             (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));
+  fState.model = $("fModel") ? $("fModel").value : "";
+  var fe=$("fEngine");
+  if(fe){
+    fe.innerHTML='<option value="">Toutes motorisations</option>';
+    fe.disabled=false;
+    
+    var engines=[];
+    if(fState.brand && fState.model){
+      engines=(appData.engines||[]).filter(function(e){
+        return e.brand===fState.brand && e.model===fState.model && 
+               (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));
+      });
+    } else if (fState.model) {
+       engines=(appData.engines||[]).filter(function(e){
+         return e.model===fState.model && (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));
+       });
+    }
+    
+    engines.sort(function(a,b){return a.power-b.power;}).forEach(function(e){
+      var o=document.createElement("option");
+      o.value=e.id;
+      o.textContent=e.displacement+" "+e.power+"ch ("+e.code+")";
+      fe.appendChild(o);
     });
-  } else if (fState.model) {
-     engines=appData.engines.filter(function(e){
-       return e.model===fState.model && (!fState.year || (e.y1<=+fState.year && +fState.year<=e.y2));
-     });
   }
-  
-  engines.sort(function(a,b){return a.power-b.power;}).forEach(function(e){
-    var o=document.createElement("option");
-    o.value=e.id;
-    o.textContent=e.displacement+" "+e.power+"ch ("+e.code+")";
-    fe.appendChild(o);
-  });
   fState.engineId=null;
 };
 
 window.onFilterEngineChange = function(){
-  var val=document.getElementById("fEngine").value;
+  var val=$("fEngine") ? $("fEngine").value : "";
   fState.engineId=val!==""?+val:null;
 };
 
 window.runFilteredSearch = function(){
-  var keyword=nb(document.getElementById("fKeyword").value.trim());
+  var keyword=nb($("fKeyword") ? $("fKeyword").value.trim() : "");
   var results=[];
   
-  for(var i=0;i<appData.faults.length;i++){
-    var f=appData.faults[i];
+  (appData.faults||[]).forEach(function(f){
     var include=true;
     
     if(fState.brand && f.brands && f.brands.length && f.brands.indexOf(fState.brand)===-1) include=false;
@@ -357,7 +423,7 @@ window.runFilteredSearch = function(){
     if(include && fState.model && f.models && f.models.length && f.models.indexOf(fState.model)===-1) include=false;
     
     if(include && fState.engineId){
-      var eng=appData.engines.find(function(x){return x.id===fState.engineId;});
+      var eng=(appData.engines||[]).find(function(x){return x.id===fState.engineId;});
       if(eng && f.engineCodes && f.engineCodes.length){
         var codeHit=false;
         for(var c=0;c<f.engineCodes.length;c++){
@@ -377,41 +443,40 @@ window.runFilteredSearch = function(){
     }
     
     if(include) results.push(f);
-  }
+  });
   
   results.sort(function(a,b){return scoreF(b)-scoreF(a);});
   
-  var container=document.getElementById("filteredResults");
-  if(results.length===0){
-    container.innerHTML='<p class="hint" style="text-align:center;padding:20px;">Aucune fiche ne correspond à ces critères.</p>';
-  } else {
-    var html='<div class="group-title">Résultats Filtrés<span class="count-pill">'+results.length+'</span></div>';
-    html+=results.map(faultHTML).join("");
-    container.innerHTML=html;
+  var container=$("filteredResults");
+  if(container){
+    if(results.length===0){
+      container.innerHTML='<p class="hint" style="text-align:center;padding:20px;">Aucune fiche ne correspond à ces critères.</p>';
+    } else {
+      var html='<div class="group-title">Résultats Filtrés<span class="count-pill">'+results.length+'</span></div>';
+      html+=results.map(faultHTML).join("");
+      container.innerHTML=html;
+    }
   }
   
   if(window.KEVUI)KEVUI.toast(results.length+" fiche(s) trouvée(s)","ok",null,2000);
 };
 
 window.resetFilterSearch = function(){
-  document.getElementById("fBrand").value="";
-  document.getElementById("fYear").innerHTML='<option value="">Toutes années</option>';
-  document.getElementById("fYear").disabled=true;
-  document.getElementById("fModel").innerHTML='<option value="">Tous modèles</option>';
-  document.getElementById("fModel").disabled=true;
-  document.getElementById("fEngine").innerHTML='<option value="">Toutes motorisations</option>';
-  document.getElementById("fEngine").disabled=true;
-  document.getElementById("fKeyword").value="";
-  document.getElementById("filteredResults").innerHTML="";
+  safeSet("fBrand","");
+  var fy=$("fYear");if(fy){fy.innerHTML='<option value="">Toutes années</option>';fy.disabled=true;}
+  var fm=$("fModel");if(fm){fm.innerHTML='<option value="">Tous modèles</option>';fm.disabled=true;}
+  var fe=$("fEngine");if(fe){fe.innerHTML='<option value="">Toutes motorisations</option>';fe.disabled=true;}
+  safeSet("fKeyword","");
+  var fr=$("filteredResults");if(fr)fr.innerHTML="";
   fState={brand:"",year:"",model:"",engineId:null};
 };
 
 /* ═══ DTC ═══ */
 function searchDTC(){
-  var code=document.getElementById("dtcInput").value.trim().toUpperCase();
-  var out=document.getElementById("dtcResults");if(!code){out.innerHTML="";return;}
+  var code=$("dtcInput") ? $("dtcInput").value.trim().toUpperCase() : "";
+  var out=$("dtcResults");if(!out)return;if(!code){out.innerHTML="";return;}
   var d=(appData.dtcDict||{})[code];
-  var related=appData.faults.filter(function(f){return (f.dtcs||[]).indexOf(code)!==-1;});
+  var related=(appData.faults||[]).filter(function(f){return (f.dtcs||[]).indexOf(code)!==-1;});
   var html="";
   if(d)html+='<div class="fault-card medium"><h4>'+esc(code)+' - '+esc(d[0])+'</h4><div class="meta">'+esc(d[1])+'</div></div>';
   else html+='<p class="hint">Code inconnu</p>';
@@ -421,7 +486,7 @@ function searchDTC(){
 
 /* ═══ ECG & WALLPAPER ═══ */
 function initECG(){
-  var c=document.getElementById("ecgCanvas");if(!c)return;var ctx=c.getContext("2d");if(!ctx)return;
+  var c=$("ecgCanvas");if(!c)return;var ctx=c.getContext("2d");if(!ctx)return;
   var W,H,off=0,hue=0,mode=localStorage.getItem(K.ecg)||"water";
   function rs(){var r=Math.min(devicePixelRatio||1,2);c.width=(W=innerWidth)*r;c.height=(H=innerHeight)*r;ctx.setTransform(r,0,0,r,0,0);}
   rs();addEventListener("resize",rs);
@@ -438,7 +503,7 @@ function loadWallpaper(){var wp=localStorage.getItem(K.wp);if(wp){document.body.
 
 document.addEventListener("keydown",function(e){
   if(e.key==="Enter"){
-    var m=document.getElementById("adminLoginModal");
+    var m=$("adminLoginModal");
     if(m&&!m.classList.contains("hidden"))loginAdmin();
     else if(document.activeElement&&["tierPassword","tierName"].indexOf(document.activeElement.id)!==-1)loginTier();
     else if(document.activeElement&&document.activeElement.id==="dtcInput")searchDTC();
