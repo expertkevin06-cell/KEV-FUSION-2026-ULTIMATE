@@ -1,73 +1,90 @@
 /* ═══════════════════════════════════════════════════════════════
-   KEV FUSION 2026 ULTIMATE v2.1 — Logique application
-   Correctif : session admin persistante entre pages, mot de passe
-   requis uniquement à un NOUVEAU lancement de l'APK.
+   KEV FUSION 2026 ULTIMATE v2.2 — Logique application
+   Stockage IndexedDB compressé · écritures non bloquantes
    ═══════════════════════════════════════════════════════════════ */
 "use strict";
 const ADMIN_PWD="Kevin83600",TIER_PWD="expert83";
 const AUTO_MS=30*24*3600*1000;
-const K={session:"kevf_session",tiers:"kevf_tiers",data:"kevf_data",palier:"kevf_palier",
+const K={session:"kevf_session",tiers:"kevf_tiers",palier:"kevf_palier",
 lastUpdate:"kevf_last_update",auto:"kevf_auto_update",wp:"kevf_wallpaper",ecg:"kevf_ecg_color",
 history:"kevf_history",broadcast:"kevf_broadcast"};
 const BOOT="kevf_boot_alive";
 let appData=null,sel={brand:null,model:null,year:null,engineId:null};
 
-/* ═══ SESSION — survit aux navigations, meurt à la fermeture de l'APK ═══ */
+/* ═══ SESSION ═══ */
 function getSession(){try{return JSON.parse(localStorage.getItem(K.session));}catch(e){return null;}}
 function setSession(s){try{localStorage.setItem(K.session,JSON.stringify(s));}catch(e){}}
 window.isAdmin=function(){const s=getSession();return !!(s&&s.type==="admin");};
 window.openAdminSession=function(){setSession({type:"admin",ts:Date.now()});try{sessionStorage.setItem(BOOT,"1");}catch(e){}};
-
 (function bootSession(){
   let fresh=true;
   try{fresh=sessionStorage.getItem(BOOT)!=="1";sessionStorage.setItem(BOOT,"1");}catch(e){}
-  if(fresh){
-    const s=getSession();
-    if(s&&s.type==="admin")localStorage.removeItem(K.session); // nouveau lancement → mot de passe obligatoire
-  }
+  if(fresh){const s=getSession();if(s&&s.type==="admin")localStorage.removeItem(K.session);}
 })();
 
-/* ═══ DONNÉES — chargement SYNCHRONE, prêt avant tout clic ═══ */
-function loadData(){
-  try{
-    const stored=localStorage.getItem(K.data);
-    if(stored){
-      const d=JSON.parse(stored);
-      if(d&&d.brands&&d.engines&&d.faults){
-        const fresh=window.KEV_FUSION_DATA;
-        if(fresh&&fresh.version!==d.version){mergeFresh(fresh,d);localStorage.setItem(K.data,JSON.stringify(d));}
-        appData=d;return;
-      }
-    }
-  }catch(e){}
-  appData=JSON.parse(JSON.stringify(window.KEV_FUSION_DATA));
-}
+/* ═══ DONNÉES : base embarquée immédiate, puis base stockée ═══ */
+function clone(o){return JSON.parse(JSON.stringify(o));}
+appData=clone(window.KEV_FUSION_DATA);
+
 function mergeFresh(fresh,d){
-  fresh.brands.forEach(b=>{if(!d.brands.find(x=>x.name===b.name))d.brands.push(b);});
-  fresh.models.forEach(m=>{if(!d.models.find(x=>x.brand===m.brand&&x.name===m.name))d.models.push(m);});
-  fresh.engines.forEach(e=>{if(!d.engines.find(x=>x.brand===e.brand&&x.model===e.model&&x.code===e.code&&x.power===e.power&&x.y1===e.y1)){e.id=d.engines.length;d.engines.push(e);}});
-  fresh.faults.forEach(f=>{if(!d.faults.find(x=>x.title===f.title))d.faults.push(f);});
+  const nb=function(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");};
+  const sb=new Set(d.brands.map(function(b){return nb(b.name);}));
+  fresh.brands.forEach(function(b){if(!sb.has(nb(b.name))){d.brands.push(b);sb.add(nb(b.name));}});
+  const sm=new Set(d.models.map(function(m){return nb(m.brand)+"|"+nb(m.name);}));
+  fresh.models.forEach(function(m){const k=nb(m.brand)+"|"+nb(m.name);if(!sm.has(k)){d.models.push(m);sm.add(k);}});
+  const se=new Set(d.engines.map(function(e){return nb(e.brand)+"|"+nb(e.model)+"|"+nb(e.code)+"|"+e.power+"|"+e.y1;}));
+  fresh.engines.forEach(function(e){const k=nb(e.brand)+"|"+nb(e.model)+"|"+nb(e.code)+"|"+e.power+"|"+e.y1;
+    if(!se.has(k)){e.id=d.engines.length;d.engines.push(e);se.add(k);}});
+  const sf=new Set(d.faults.map(function(f){return nb(f.title)+"|"+f.type;}));
+  fresh.faults.forEach(function(f){const k=nb(f.title)+"|"+f.type;if(!sf.has(k)){d.faults.push(f);sf.add(k);}});
+  (fresh.revisions||[]).forEach(function(r){
+    if(!d.revisions.find(function(x){return x.organe===r.organe&&x.family===r.family;}))d.revisions.push(r);});
   d.version=fresh.version;
 }
-loadData();
-window.getAppData=function(){if(!appData)loadData();return appData;};
-window.saveAppData=function(d){
-  appData=d;
-  try{localStorage.setItem(K.data,JSON.stringify(d));}
-  catch(e){console.warn("[STORAGE] quota",e);alert("⚠ Stockage local saturé — exportez la base puis purgez.");}
+
+window.KEV_READY=(async function(){
+  try{
+    await KEVStore.init();
+    const stored=await KEVStore.load();
+    if(stored&&stored.brands&&stored.engines&&stored.faults){
+      appData=stored;
+      const fresh=window.KEV_FUSION_DATA;
+      if(fresh&&fresh.version!==stored.version){
+        mergeFresh(fresh,appData);
+        await KEVStore.save(appData,{});
+      }
+    }else{
+      await KEVStore.save(appData,{});
+    }
+    KEVStore.memory=appData;
+  }catch(e){
+    console.warn("[BOOT]",e);
+    KEVUI.toast("Stockage avancé indisponible — base embarquée active.","warn",null,6000);
+  }
+  return true;
+})();
+
+window.getAppData=function(){return appData;};
+window.saveAppData=function(d,opts){
+  appData=d;KEVStore.memory=d;
+  return KEVStore.save(d,opts||{}).then(function(res){
+    refreshStats();
+    if(window.refreshStoragePanel)window.refreshStoragePanel();
+    return res;
+  });
 };
-window.incrementPalier=function(){const p=(+localStorage.getItem(K.palier)||0)+1;localStorage.setItem(K.palier,String(p));return p;};
+window.incrementPalier=function(){const p=(+localStorage.getItem(K.palier)||0)+1;try{localStorage.setItem(K.palier,String(p));}catch(e){}return p;};
 function getTiers(){try{return JSON.parse(localStorage.getItem(K.tiers)||"[]");}catch(e){return[];}}
-function saveTiers(t){localStorage.setItem(K.tiers,JSON.stringify(t));}
+function saveTiers(t){try{localStorage.setItem(K.tiers,JSON.stringify(t));}catch(e){}}
 window.getTiers=getTiers;window.saveTiers=saveTiers;
 
 /* ═══ INIT UI ═══ */
-document.addEventListener("DOMContentLoaded",function(){
-  purgeOnLaunch();
-  initECG();loadWallpaper();
+document.addEventListener("DOMContentLoaded",async function(){
+  purgeOnLaunch();initECG();loadWallpaper();bindStorage();
+  await window.KEV_READY;
   const s=getSession();
   if(s&&s.type==="tier"){
-    const t=getTiers().find(x=>x.name===s.name&&x.status==="approved");
+    const t=getTiers().find(function(x){return x.name===s.name&&x.status==="approved";});
     if(t&&document.getElementById("selectBrand"))showMainApp(false);
     else if(!t)localStorage.removeItem(K.session);
   }else if(s&&s.type==="admin"&&document.getElementById("selectBrand")){
@@ -76,10 +93,10 @@ document.addEventListener("DOMContentLoaded",function(){
   updateNetBadge();
   window.addEventListener("online",updateNetBadge);
   window.addEventListener("offline",updateNetBadge);
-  if("serviceWorker"in navigator){
-    navigator.serviceWorker.register("sw.js").then(function(r){r.update();}).catch(function(){});
-  }
+  if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").then(function(r){r.update();}).catch(function(){});
   scheduleAuto();
+  refreshStats();
+  if(window.refreshStoragePanel)window.refreshStoragePanel();
 });
 
 function purgeOnLaunch(){
@@ -87,13 +104,55 @@ function purgeOnLaunch(){
     const el=document.getElementById(id);
     if(el){el.value="";el.defaultValue="";el.placeholder="";}
   });
-  try{sessionStorage.removeItem("kevf_temp_pwd");}catch(e){}
-  if("caches"in window)caches.keys().then(function(ns){
-    ns.forEach(function(n){if(n.indexOf("kev-")===0&&n.indexOf("shell")===-1)caches.delete(n);});
-  });
   const m=document.getElementById("cacheMsg");
   if(m)m.textContent="Cache purgé · Champs vidés · Session fraîche";
 }
+
+/* ═══ STOCKAGE : écouteurs & toasts ═══ */
+function bindStorage(){
+  KEVStore.on("saved",function(){refreshStats();if(window.refreshStoragePanel)window.refreshStoragePanel();});
+  KEVStore.on("stats",function(){refreshStats();});
+  KEVStore.on("migrated",function(){
+    KEVUI.toast("Base migrée de localStorage vers IndexedDB compressé — quota libéré.","ok",null,7000);
+  });
+  KEVStore.on("degraded",function(d){
+    KEVUI.toast("IndexedDB indisponible ("+d.reason+") — repli localStorage actif.","warn",null,8000);
+  });
+  KEVStore.on("compacted",function(){
+    KEVUI.toast("Base compactée automatiquement pour libérer de l'espace.","info",null,6000);
+  });
+  KEVStore.on("error",function(err){
+    if(err.code==="READ_FAIL"){
+      KEVUI.toast("Lecture de la base impossible : "+err.message,"error",null,9000);
+      return;
+    }
+    KEVUI.toast("Écriture disque impossible — vos données restent actives en mémoire.","error",[
+      {label:"📤 Exporter",fn:function(){downloadBase();}},
+      {label:"🧮 Compacter",fn:function(){runCompact();}},
+      {label:"↻ Réessayer",fn:function(){KEVStore.save(appData,{}).then(function(r){if(r.ok)KEVUI.toast("Écriture réussie ✔","ok");});}}
+    ],0);
+  });
+}
+window.downloadBase=function(){
+  const blob=KEVStore.exportBlob(false);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="kev-fusion-2026-base-"+new Date().toISOString().slice(0,10)+".json";
+  a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  KEVUI.toast("Export téléchargé ✔","ok");
+};
+window.runCompact=async function(){
+  const t=KEVUI.toast("Compaction en cours…","load",null,0);
+  const r=await KEVStore.compact();
+  t.close();
+  if(r.ok){
+    appData=KEVStore.memory;refreshStats();populateBrands();
+    if(window.refreshAdminUI)window.refreshAdminUI();
+    if(window.refreshStoragePanel)window.refreshStoragePanel();
+    KEVUI.toast("Compaction terminée — "+KEVStore.fmtBytes(r.gained)+" libérés.","ok",null,6000);
+  }else KEVUI.toast("Compaction impossible : "+r.error,"error");
+  return r;
+};
 
 /* ═══ AUTH ═══ */
 function showAdminLogin(){
@@ -106,12 +165,8 @@ function hideAdminLogin(){
 }
 function loginAdmin(){
   const f=document.getElementById("adminPassword");const pwd=f.value;f.value="";
-  if(pwd===ADMIN_PWD){
-    window.openAdminSession();
-    hideAdminLogin();showMainApp(true);
-  }else{
-    f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);f.focus();
-  }
+  if(pwd===ADMIN_PWD){window.openAdminSession();hideAdminLogin();showMainApp(true);KEVUI.toast("Session administrateur ouverte ✔","ok");}
+  else{f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);f.focus();}
 }
 function loginTier(){
   const nf=document.getElementById("tierName"),pf=document.getElementById("tierPassword");
@@ -146,10 +201,17 @@ function fmtDate(v){return v?new Date(+v||v).toLocaleString("fr-FR"):"";}
 
 /* ═══ STATS ═══ */
 window.refreshStats=function(){
-  const d=window.getAppData();
+  const d=appData;if(!d)return;
   const set=function(id,v){const el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
   set("statBrands",d.brands.length);set("statModels",d.models.length);
   set("statEngines",d.engines.length);set("statFaults",d.faults.length);
+  const line=document.getElementById("storageLine");
+  if(line){
+    const s=KEVStore.stats();
+    const engine=s.mode==="idb"?"IndexedDB":"localStorage";
+    line.innerHTML="💾 "+engine+(s.gzip?" · gzip":"")+" · "+KEVStore.fmtBytes(s.bytesStored)+
+      (s.quota?" / "+KEVStore.fmtBytes(s.quota):"")+(s.ratio>0?" · −"+s.ratio+"%":"");
+  }
 };
 function updateNetBadge(){
   const b=document.getElementById("netBadge");if(!b)return;
@@ -158,16 +220,17 @@ function updateNetBadge(){
   b.classList.toggle("offline",!on);
 }
 
-/* ═══ CASCADE marque → modèle → année → motorisation/puissance ═══ */
+/* ═══ CASCADE ═══ */
 const norm=function(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");};
 function populateBrands(){
   const s=document.getElementById("selectBrand");if(!s)return;
+  const cur=s.value;
   s.innerHTML='<option value="">Choisir… ('+appData.brands.length+' marques)</option>';
   appData.brands.map(function(b){return b.name;}).sort(function(a,b){return norm(a).localeCompare(norm(b));}).forEach(function(n){
     const o=document.createElement("option");o.value=n;o.textContent=n;s.appendChild(o);});
+  if(cur)s.value=cur;
 }
 function enginesOf(brand,model){return appData.engines.filter(function(e){return e.brand===brand&&(!model||e.model===model);});}
-
 function onBrandChange(){
   sel={brand:document.getElementById("selectBrand").value,model:null,year:null,engineId:null};
   const sm=document.getElementById("selectModel"),sy=document.getElementById("selectYear"),se=document.getElementById("selectEngine");
@@ -239,7 +302,7 @@ function matchFault(f,engine,year){
   }
   return true;
 }
-function faultScore(f,engine){
+function faultScore(f){
   let s={critical:40,high:30,medium:20,info:10}[f.severity]||10;
   if(f.engineCodes&&f.engineCodes.length)s+=30;
   else if(f.models&&f.models.length)s+=20;
@@ -253,23 +316,22 @@ function launchDiagnosis(){
   const e=appData.engines.find(function(x){return x.id===sel.engineId;});if(!e)return;
   const year=sel.year;
   const hits=appData.faults.filter(function(f){return matchFault(f,e,year);})
-    .sort(function(a,b){return faultScore(b,e)-faultScore(a,e);});
-  const revs=appData.revisions.filter(function(r){
+    .sort(function(a,b){return faultScore(b)-faultScore(a);});
+  const revs=(appData.revisions||[]).filter(function(r){
     return (!r.brands||!r.brands.length||r.brands.indexOf(e.brand)!==-1)&&
       (!r.family||new RegExp(r.family,"i").test(e.code+" "+e.displacement));});
-  renderResults(e,year,hits,revs);
-  renderMaintenance(e,revs);
-  pushHistory(e,year,hits.length);
+  renderResults(e,year,hits,revs);renderMaintenance(e,revs);pushHistory(e,year,hits.length);
+  KEVUI.toast(hits.length+" fiche(s) corrélée(s) · "+e.power+" ch","ok",null,3200);
 }
 function faultHTML(f){
   const steps=Array.isArray(f.steps)?f.steps:(f.steps?String(f.steps).split("\n"):[]);
   const sources=Array.isArray(f.sources)?f.sources:(f.sources?[f.sources]:[]);
   return '<div class="fault-card '+f.severity+'"><h4>'+esc(f.title)+'</h4>'+
-  '<div class="badges"><span class="tag tag-'+f.severity+'">'+SEV_LABEL[f.severity]+'</span>'+
+  '<div class="badges"><span class="tag tag-'+f.severity+'">'+(SEV_LABEL[f.severity]||f.severity)+'</span>'+
   '<span class="tag tag-'+f.type+'">'+(TYPE_LABEL[f.type]||f.type)+'</span>'+
   '<span class="tag">'+f.yearStart+'–'+f.yearEnd+'</span>'+
   (f.interval?'<span class="tag">⏱ '+esc(f.interval)+'</span>':'')+'</div>'+
-  '<div class="meta"><strong>Symptômes :</strong> '+esc(f.symptoms)+'</div>'+
+  (f.symptoms?'<div class="meta"><strong>Symptômes :</strong> '+esc(f.symptoms)+'</div>':'')+
   (f.causes&&f.causes.length?'<div class="meta"><strong>Causes :</strong><ul>'+f.causes.map(function(c){return '<li>'+esc(c)+'</li>';}).join('')+'</ul></div>':'')+
   (steps.length?'<div class="meta"><strong>Contrôles / protocole :</strong><ol>'+steps.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ol></div>':'')+
   (f.dtcs&&f.dtcs.length?'<div class="badges">'+f.dtcs.map(function(d){return '<span class="tag tag-dtc">'+esc(d)+'</span>';}).join('')+'</div>':'')+
@@ -286,8 +348,7 @@ function renderResults(e,year,hits,revs){
   const titles={recall:"🚨 Campagnes de rappel",campaign:"📢 Campagnes techniques",tsb:"📄 TSB & bulletins",known:"🔧 Pannes connues"};
   ["recall","campaign","tsb","known"].forEach(function(t){
     if(!groups[t].length)return;
-    html+='<div class="group-title">'+titles[t]+'<span class="count-pill">'+groups[t].length+'</span></div>';
-    html+=groups[t].map(faultHTML).join("");
+    html+='<div class="group-title">'+titles[t]+'<span class="count-pill">'+groups[t].length+'</span></div>'+groups[t].map(faultHTML).join("");
   });
   if(revs.length){
     html+='<div class="group-title">⏱ Révisions d\'intervalles<span class="count-pill">'+revs.length+'</span></div>';
@@ -303,8 +364,8 @@ function renderResults(e,year,hits,revs){
 
 /* ═══ RECHERCHE MASSIVE ═══ */
 function populateFilters(){
-  const fd=document.getElementById("filterDomain");if(!fd)return;
-  appData.domains.forEach(function(d){const o=document.createElement("option");o.value=d;o.textContent=d;fd.appendChild(o);});
+  const fd=document.getElementById("filterDomain");if(!fd||fd.options.length>1)return;
+  (appData.domains||[]).forEach(function(d){const o=document.createElement("option");o.value=d;o.textContent=d;fd.appendChild(o);});
   const yf=document.getElementById("filterYearFrom"),yt=document.getElementById("filterYearTo");
   yf.innerHTML='<option value="">2005</option>';yt.innerHTML='<option value="">2027</option>';
   for(let y=2005;y<=2027;y++){
@@ -329,7 +390,7 @@ function launchMassiveSearch(){
   const correlated=document.getElementById("filterCorrelated").checked;
   let engine=null,year=null;
   if(correlated){
-    if(sel.engineId===null){alert("Sélectionnez d'abord marque + modèle + année + motorisation.");return;}
+    if(sel.engineId===null){KEVUI.toast("Sélectionnez marque + modèle + année + motorisation.","warn");return;}
     engine=appData.engines.find(function(x){return x.id===sel.engineId;});year=sel.year;
   }
   const originBrands=origin?appData.brands.filter(function(b){return b.origin===origin;}).map(function(b){return b.name;}):null;
@@ -337,7 +398,7 @@ function launchMassiveSearch(){
     if(nature&&f.type!==nature)return false;
     if(sev&&f.severity!==sev)return false;
     if(f.yearEnd<yFrom||f.yearStart>yTo)return false;
-    if(originBrands&&f.brands.length&&!f.brands.some(function(b){return originBrands.indexOf(b)!==-1;}))return false;
+    if(originBrands&&f.brands&&f.brands.length&&!f.brands.some(function(b){return originBrands.indexOf(b)!==-1;}))return false;
     if(dom&&(f.domains||[]).indexOf(dom)===-1&&norm(f.title+" "+f.symptoms+" "+(f.organs||[]).join(" ")).indexOf(norm(dom.split(" ")[0]))===-1)return false;
     if(correlated&&!matchFault(f,engine,year))return false;
     if(q){
@@ -347,19 +408,21 @@ function launchMassiveSearch(){
     return true;
   });
   const sevW={critical:40,high:30,medium:20,info:10};
-  hits.sort(function(a,b){return (engine?faultScore(b,engine):sevW[b.severity]||0)-(engine?faultScore(a,engine):sevW[a.severity]||0);});
-  const cap=500;const shown=hits.slice(0,cap);
+  hits.sort(function(a,b){return (engine?faultScore(b):sevW[b.severity]||0)-(engine?faultScore(a):sevW[a.severity]||0);});
+  const cap=400;const shown=hits.slice(0,cap);
   let html='<div class="group-title">Résultats recherche massive<span class="count-pill">'+hits.length+'</span></div>';
   if(!hits.length)html+='<p class="hint" style="padding:12px">Aucune fiche ne correspond à ces critères. Élargissez les filtres ou lancez la mise à jour manuelle (admin).</p>';
   else{
-    html+='<div class="btn-row"><button class="btn btn-sm btn-ghost" onclick="copyMassive()">📋 Copier les '+shown.length+' fiches</button></div>';
-    html+=shown.map(faultHTML).join("");
+    html+='<div class="btn-row"><button class="btn btn-sm btn-ghost" onclick="copyMassive()">📋 Copier les '+shown.length+' fiches</button></div>'+shown.map(faultHTML).join("");
     if(hits.length>cap)html+='<p class="hint">'+(hits.length-cap)+' fiches supplémentaires — affinez les filtres.</p>';
   }
   document.getElementById("massiveResults").innerHTML=html;
+  KEVUI.toast(hits.length+" fiche(s) trouvée(s)","ok",null,2800);
 }
 window.copyMassive=function(){
-  navigator.clipboard.writeText(document.getElementById("massiveResults").innerText).then(function(){alert("Copié ✔");}).catch(function(){alert("Copie impossible");});
+  navigator.clipboard.writeText(document.getElementById("massiveResults").innerText)
+    .then(function(){KEVUI.toast("Copié dans le presse-papiers ✔","ok");})
+    .catch(function(){KEVUI.toast("Copie refusée par le système","warn");});
 };
 
 /* ═══ DTC ═══ */
@@ -367,7 +430,7 @@ function searchDTC(){
   const code=document.getElementById("dtcInput").value.trim().toUpperCase();
   const out=document.getElementById("dtcResults");
   if(!code){out.innerHTML="";return;}
-  const d=appData.dtcDict[code];
+  const d=(appData.dtcDict||{})[code];
   const related=appData.faults.filter(function(f){return (f.dtcs||[]).indexOf(code)!==-1;});
   let html="";
   if(d)html+='<div class="fault-card medium"><h4>'+esc(code)+' — '+esc(d[0])+'</h4><div class="meta"><strong>Causes probables :</strong> '+esc(d[1])+'</div><div class="meta"><strong>Contrôles :</strong> '+esc(d[2])+'</div></div>';
@@ -407,35 +470,35 @@ function renderMaintenance(e,revs){
 function pushHistory(e,year,n){
   let h=[];try{h=JSON.parse(localStorage.getItem(K.history)||"[]");}catch(x){}
   h.unshift({label:e.brand+" "+e.model+" "+e.displacement+" "+e.power+"ch · "+year,n:n,date:new Date().toISOString()});
-  localStorage.setItem(K.history,JSON.stringify(h.slice(0,20)));renderHistory();
+  try{localStorage.setItem(K.history,JSON.stringify(h.slice(0,20)));}catch(x){}
+  renderHistory();
 }
 function renderHistory(){
   const el=document.getElementById("historyList");if(!el)return;
   let h=[];try{h=JSON.parse(localStorage.getItem(K.history)||"[]");}catch(x){}
   el.innerHTML=h.length?h.map(function(x){return '<div class="history-item">🕘 '+esc(x.label)+' — '+x.n+' fiche(s) · '+new Date(x.date).toLocaleDateString("fr-FR")+'</div>';}).join(""):'<p class="hint">Aucun diagnostic enregistré.</p>';
 }
-
-/* ═══ RAPPORT ═══ */
-window.copyResults=function(){navigator.clipboard.writeText(document.getElementById("resultsContent").innerText).then(function(){alert("Copié ✔");});};
+window.copyResults=function(){navigator.clipboard.writeText(document.getElementById("resultsContent").innerText).then(function(){KEVUI.toast("Diagnostic copié ✔","ok");});};
 window.printReport=function(){window.print();};
 
-/* ═══ MAJ AUTO 30 J ═══ */
+/* ═══ MAJ AUTO ═══ */
 function scheduleAuto(){
   if(localStorage.getItem(K.auto)==="false")return;
   const last=+localStorage.getItem(K.lastUpdate)||0;
   const next=last+AUTO_MS;
-  localStorage.setItem("kevf_next_update",String(next));
+  try{localStorage.setItem("kevf_next_update",String(next));}catch(e){}
   if(Date.now()>next&&window.isAdmin()&&navigator.onLine&&window.runManualProjectSync){
-    console.log("[AUTO] 30 jours écoulés — MAJ auto");window.runManualProjectSync();
+    setTimeout(function(){window.runManualProjectSync(true);},2500);
   }
 }
 
 /* ═══ ECG + FOND ═══ */
 function initECG(){
   const c=document.getElementById("ecgCanvas");if(!c)return;
-  const ctx=c.getContext("2d");let W,H,off=0,hue=0;
+  const ctx=c.getContext("2d");if(!ctx)return;
+  let W,H,off=0,hue=0;
   const mode=localStorage.getItem(K.ecg)||"water";
-  function rs(){c.width=W=innerWidth;c.height=H=innerHeight;}
+  function rs(){const r=Math.min(devicePixelRatio||1,2);c.width=(W=innerWidth)*r;c.height=(H=innerHeight)*r;ctx.setTransform(r,0,0,r,0,0);}
   rs();addEventListener("resize",rs);
   (function draw(){
     ctx.clearRect(0,0,W,H);
@@ -467,8 +530,7 @@ function loadWallpaper(){
 /* ═══ CLAVIER ═══ */
 document.addEventListener("keydown",function(e){
   if(e.key==="Enter"){
-    const m=document.getElementById("adminLoginModal");
-    const r=document.getElementById("reauthModal");
+    const r=document.getElementById("reauthModal"),m=document.getElementById("adminLoginModal");
     if(r&&!r.classList.contains("hidden")&&window.confirmReauth){window.confirmReauth();return;}
     if(m&&!m.classList.contains("hidden"))loginAdmin();
     else if(document.activeElement&&["tierPassword","tierName"].indexOf(document.activeElement.id)!==-1)loginTier();
