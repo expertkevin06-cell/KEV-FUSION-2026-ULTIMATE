@@ -1,66 +1,33 @@
-const CACHE_NAME = 'kev-fusion-2026-v2';
-const OFFLINE_URL = '/index.html';
-const DATA_CACHE = 'kev-data-v2';
+const CACHE="kev-fusion-v2-shell";
+const SHELL=["./","./index.html","./admin.html","./styles.css","./app.js","./data.js","./updater.js","./manifest.json"];
 
-const PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  '/admin.html',
-  '/styles.css',
-  '/app.js',
-  '/data.js',
-  '/manifest.json'
-];
-
-self.addEventListener('install', (event) => {
-  console.log('[SW] Installation');
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
-  );
+self.addEventListener("install",e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));
   self.skipWaiting();
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((names) => Promise.all(
-      names.filter((name) => name !== CACHE_NAME && name !== DATA_CACHE)
-           .map((name) => caches.delete(name))
-    ))
-  );
+self.addEventListener("activate",e=>{
+  e.waitUntil(caches.keys().then(ns=>Promise.all(ns.filter(n=>n!==CACHE).map(n=>caches.delete(n)))));
   self.clients.claim();
 });
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request).then((response) => {
-        if (response && response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      }).catch(() => {
-        if (event.request.mode === 'navigate') return caches.match(OFFLINE_URL);
-      });
-      return cached || fetchPromise;
-    })
-  );
+self.addEventListener("fetch",e=>{
+  if(e.request.method!=="GET")return;
+  const url=new URL(e.request.url);
+  /* Bases distantes : réseau d'abord (toujours fraîches), cache en secours */
+  if(url.hostname==="expertkevin06-cell.github.io"&&!url.pathname.includes(self.registration.scope.replace(self.location.origin,""))){
+    e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));
+    return;
+  }
+  /* Shell : cache d'abord, réseau en arrière-plan */
+  e.respondWith(caches.match(e.request).then(cached=>{
+    const net=fetch(e.request).then(r=>{
+      if(r&&r.status===200){const cl=r.clone();caches.open(CACHE).then(c=>c.put(e.request,cl));}
+      return r;
+    }).catch(()=>cached||caches.match("./index.html"));
+    return cached||net;
+  }));
 });
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'PURGE_CACHE') {
-    caches.delete(CACHE_NAME).then(() => caches.open(CACHE_NAME))
-      .then((cache) => cache.addAll(PRECACHE_URLS));
+self.addEventListener("message",e=>{
+  if(e.data&&e.data.type==="PURGE"){
+    e.waitUntil(caches.delete(CACHE).then(()=>caches.open(CACHE).then(c=>c.addAll(SHELL))));
   }
 });
-
-self.addEventListener('periodicsync', (event) => {
-  if (event.tag === 'auto-update-30d') {
-    event.waitUntil(checkForUpdates());
-  }
-});
-
-async function checkForUpdates() {
-  console.log('[SW] Vérification MAJ auto 30j');
-}
