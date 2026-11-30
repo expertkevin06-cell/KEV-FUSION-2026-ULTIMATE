@@ -179,3 +179,10 @@ input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
 
 @media print{.sea-bg,#ecgCanvas,.app-header,.btn,.cache-indicator,.sources-row,.toast-host{display:none!important}
 body{background:#fff;color:#000}.section-card,.fault-card{background:#fff;border-color:#ccc;color:#000}.fault-card .meta{color:#333}}
+/* v2.5 verdicts correlation */
+.v-ok{background:rgba(0,230,118,.18);color:#00e676}
+.v-clamp{background:rgba(0,212,255,.16);color:#00d4ff}
+.v-generic{background:rgba(139,163,199,.2);color:#8ba3c7}
+.v-suspect{background:rgba(255,167,38,.2);color:#ffa726}
+.v-excl{background:rgba(255,61,87,.22);color:#ff3d57}
+.verif-summary{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px;padding:10px;background:rgba(4,16,28,.5);border:1px solid var(--border);border-radius:8px}
