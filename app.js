@@ -1,5 +1,5 @@
-/* KEV FUSION 2026 v2.10 - APP COMPLET & SECURISE
-   Correction: populateFilters definie + Droits Tiers stricts */
+/* KEV FUSION 2026 v2.11 - APP ADMIN DEBLOQUE
+   Correction: Synchronisation immediate isUserAdmin + Garde KEV_READY */
 "use strict";
 var ADMIN_PWD="Kevin83600",TIER_PWD="Expert83";
 var AUTO_MS=30*24*3600*1000;
@@ -9,14 +9,25 @@ history:"kevf_history",broadcast:"kevf_broadcast",score:"kevf_score",bcastPalier
 var BOOT="kevf_boot_alive";
 var appData=null,sel={brand:null,model:null,year:null,engineId:null},corrIdx=null,isUserAdmin=false;
 
+// ═══ INITIALISATION IMMEDIATE DE L'ETAT ADMIN ═══
+(function initAdminState(){
+  try {
+    var s = JSON.parse(localStorage.getItem(K.session));
+    if(s && s.type === "admin") {
+      isUserAdmin = true;
+    }
+  } catch(e){}
+})();
+
 function getSession(){try{return JSON.parse(localStorage.getItem(K.session));}catch(e){return null;}}
 function setSession(s){try{localStorage.setItem(K.session,JSON.stringify(s));}catch(e){}}
-window.isAdmin=function(){return isUserAdmin;};
+window.isAdmin=function(){return isUserAdmin;}; // Renvoie l'état global synchronisé
 window.openAdminSession=function(){isUserAdmin=true;setSession({type:"admin",ts:Date.now()});try{sessionStorage.setItem(BOOT,"1");}catch(e){}};
+
 (function(){
   var fresh=true;
   try{fresh=sessionStorage.getItem(BOOT)!=="1";sessionStorage.setItem(BOOT,"1");}catch(e){}
-  if(fresh){var s=getSession();if(s&&s.type==="admin")localStorage.removeItem(K.session);}
+  if(fresh){var s=getSession();if(s&&s.type==="admin")localStorage.removeItem(K.session); isUserAdmin=false;}
 })();
 
 function clone(o){return JSON.parse(JSON.stringify(o));}
@@ -73,11 +84,11 @@ document.addEventListener("DOMContentLoaded",async function(){
   if(s&&s.type==="tier"){
      var t=getTiers().find(function(x){return x.name===s.name&&x.status==="approved";});
      if(t&&document.getElementById("selectBrand")){
-        showMainApp(false); // MODE TIERS
-        checkRealtimeBroadcast(); // VERIF DIFFUSION ADMIN AUTOMATIQUE
-     } else { localStorage.removeItem(K.session); }
+        showMainApp(false); 
+        checkRealtimeBroadcast(); 
+     } else { localStorage.removeItem(K.session); isUserAdmin=false; }
   }else if(s&&s.type==="admin"&&document.getElementById("selectBrand")){
-     showMainApp(true); // MODE ADMIN
+     showMainApp(true); 
   }
   
   updateNetBadge();
@@ -91,17 +102,13 @@ document.addEventListener("DOMContentLoaded",async function(){
 
 /* ═══ DIFFUSION TEMPS RÉEL AUX TIERS ═══ */
 function checkRealtimeBroadcast(){
-  if(isUserAdmin)return; // Pas besoin si admin
+  if(isUserAdmin)return; 
   var lastPalier=localStorage.getItem(K.bcastPalier)||"0";
   var currentPalier=localStorage.getItem(K.palier)||"0";
   if(currentPalier>lastPalier){
-    // Une nouvelle version a été diffusée par l'admin
     KEVUI.toast("Nouvelle mise à jour détectée ! Application...", "info", null, 3000);
     setTimeout(async function(){
-       try{
-         await KEVStore.load(); // Recharge la base depuis IndexedDB
-         location.reload(); 
-       }catch(e){}
+       try{ await KEVStore.load(); location.reload(); }catch(e){}
     }, 2000);
   }
 }
@@ -171,23 +178,22 @@ function loginTier(){
   if(name.length<2){st.className="status error";st.textContent="Nom invalide";return;}
   if(pwd!==TIER_PWD){st.className="status error";st.textContent="Mot de passe incorrect (Attendu: Expert83)";pf.classList.add("shake");setTimeout(function(){pf.classList.remove("shake");},400);return;}
   
-  // Enregistrement du tiers s'il n'existe pas
   var tiers=getTiers(),ex=null;
   for(var i=0;i<tiers.length;i++){if(tiers[i].name.toLowerCase()===name.toLowerCase()){ex=tiers[i];break;}}
   if(!ex){
-     tiers.push({name:name,date:new Date().toISOString(),status:"approved"}); // Auto-approuve pour simplifier
+     tiers.push({name:name,date:new Date().toISOString(),status:"approved"}); 
      saveTiers(tiers);
   }
   
   setSession({type:"tier",name:name,ts:Date.now()});
   showMainApp(false);
-  checkRealtimeBroadcast(); // Verifie si une maj attend ce tiers
+  checkRealtimeBroadcast(); 
 }
-function logout(){localStorage.removeItem(K.session);location.href="index.html";}
+function logout(){localStorage.removeItem(K.session);isUserAdmin=false;location.href="index.html";}
 window.logout=logout;
 
 function showMainApp(admin){
-  isUserAdmin=admin;
+  isUserAdmin=admin; // FORCE L'ETAT GLOBAL
   document.getElementById("loginScreen").classList.add("hidden");
   document.getElementById("mainApp").classList.remove("hidden");
   var badge=document.getElementById("userBadge");
@@ -195,14 +201,14 @@ function showMainApp(admin){
   
   if(admin){
     badge.textContent="ADMIN";badge.classList.add("badge-admin");
-    adminBtn.classList.remove("hidden"); // Affiche le lien vers console
+    adminBtn.classList.remove("hidden"); 
   }else{
     badge.textContent=getSession().name;badge.classList.remove("badge-admin");
-    adminBtn.classList.add("hidden"); // CACHE LE LIEN VERS LA CONSOLE
+    adminBtn.classList.add("hidden"); 
   }
   
   populateBrands();
-  populateFilters(); // <--- APPEL CORRIGE
+  populateFilters(); 
   refreshStats();renderHistory();
   document.getElementById("lastSync").textContent=fmtDate(localStorage.getItem(K.lastUpdate))||"Base embarquee";
   document.getElementById("palierBadge").textContent=localStorage.getItem(K.palier)||"0";
@@ -226,7 +232,7 @@ function updateNetBadge(){
   var on=navigator.onLine;b.textContent=on?"En ligne":"Hors ligne";b.classList.toggle("offline",!on);
 }
 
-/* ═══ FILTRES RECHERCHE MASSIVE (DEFINITION MANQUANTE AJOUTEE) ═══ */
+/* ═══ FILTRES RECHERCHE MASSIVE ═══ */
 function populateFilters(){
   var fd=document.getElementById("filterDomain");
   if(fd && fd.options.length <= 1){
