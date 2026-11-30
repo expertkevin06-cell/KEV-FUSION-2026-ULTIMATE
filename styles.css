@@ -190,3 +190,16 @@ body{background:#fff;color:#000}.section-card,.fault-card{background:#fff;border
 .gap-strategy{background:rgba(10,22,40,.5);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
 .gap-strategy .check-line{margin:6px 0}
 #gapLog{min-height:120px}
+/* v3.6 Maintenance Plan Styles */
+.maint-header { margin-bottom: 15px; border-bottom: 2px solid var(--acc2); padding-bottom: 10px; }
+.maint-header h4 { color: var(--acc); font-size: 16px; margin: 0 0 5px 0; }
+.maint-table th { background: rgba(0, 212, 255, 0.1); color: var(--acc2); }
+.maint-table td { vertical-align: middle; font-size: 13px; }
+.row-critical { background: rgba(255, 61, 87, 0.05); border-left: 3px solid var(--bad); }
+.row-critical strong { color: var(--bad); }
+.tag-info { font-size: 9px; opacity: 0.8; margin-left: 5px; }
+@media print {
+  .maint-table { width: 100%; border-collapse: collapse; }
+  .maint-table th, .maint-table td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  .btn-row, .cache-indicator, .sea-bg, #ecgCanvas { display: none !important; }
+}
