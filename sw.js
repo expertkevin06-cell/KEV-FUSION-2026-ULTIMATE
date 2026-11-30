@@ -1,9 +1,8 @@
-/* KEV FUSION 2026 v2.1 — Service Worker
-   Coque applicative : cache + revalidation en arrière-plan (offline garanti)
-   Bases des projets sources : RÉSEAU D'ABORD (toujours fraîches pour la MAJ manuelle) */
-const CACHE="kev-fusion-v21-shell";
-const SHELL=["./","./index.html","./admin.html","./styles.css","./app.js","./data.js","./updater.js","./manifest.json"];
-const SHELL_SET=new Set(["","index.html","admin.html","styles.css","app.js","data.js","updater.js","manifest.json"]);
+/* KEV FUSION 2026 v2.2 — Service Worker
+   Coque : cache + revalidation · bases distantes : réseau d'abord */
+const CACHE="kev-fusion-v22-shell";
+const SHELL=["./","./index.html","./admin.html","./styles.css","./storage.js","./app.js","./data.js","./updater.js","./manifest.json"];
+const SHELL_SET=new Set(["","index.html","admin.html","styles.css","storage.js","app.js","data.js","updater.js","manifest.json"]);
 const SCOPE_PATH=new URL(self.registration.scope).pathname;
 
 self.addEventListener("install",function(e){
