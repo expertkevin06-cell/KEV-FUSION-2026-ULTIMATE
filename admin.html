@@ -16,7 +16,7 @@
 <header class="app-header">
   <div class="header-left"><span class="logo-mini">⚙️</span><h2>Console Admin</h2></div>
   <div class="header-right">
-    <span class="badge badge-admin">ADMIN</span>
+    <span id="sessionBadge" class="badge badge-admin">🟢 Session admin active</span>
     <button class="btn btn-sm btn-ghost" onclick="location.href='index.html'">← Diagnostic</button>
     <button class="btn btn-sm btn-danger" onclick="logout()">🚪</button>
   </div>
@@ -30,7 +30,7 @@
     <div class="stat-card stat-red"><span class="stat-number" id="aFaults">—</span><span class="stat-label">Fiches</span></div>
   </div>
 
-  <!-- ═══ CASE MISE À JOUR MANUELLE ═══ -->
+  <!-- ═══ MISE À JOUR MANUELLE ═══ -->
   <section class="admin-section">
     <h3>🔄 MISE À JOUR MANUELLE — Réintégration massive des bases projets</h3>
     <p class="hint">Récupère et fusionne les bases actualisées de : v3-fusion-techdiag-maintenance · V2newprojet2026 (MECADATA) · auto-diagnostic — sans doublon, sans écraser vos données.</p>
@@ -41,7 +41,7 @@
       <button class="btn btn-warning" onclick="document.getElementById('importFile').click()">📥 Importer un JSON</button>
     </div>
     <div class="progress-bar"><div class="progress-fill" id="syncProgress"></div></div>
-    <div class="sync-log" id="syncLog">En attente — cliquez sur « Mise à jour manuelle ».</div>
+    <div class="sync-log" id="syncLog">En attente — cliquez sur « Mise à jour manuelle ». La session admin est vérifiée automatiquement ; si elle a expiré, une simple confirmation du mot de passe relance la mise à jour.</div>
   </section>
 
   <!-- ═══ DIFFUSION & AUTO ═══ -->
@@ -52,7 +52,7 @@
         <h4>📡 Diffuser la mise à jour</h4>
         <p>Palier actuel : <strong id="aPalier">0</strong></p>
         <p>Dernière diffusion : <span id="aBroadcast">—</span></p>
-        <p>Les tiers autorisés recevront la base à leur prochaine connexion.</p>
+        <p>Les tiers autorisés reçoivent la base à leur prochaine connexion.</p>
         <button class="btn btn-warning" onclick="broadcastUpdate()">📡 Diffuser maintenant</button>
       </div>
       <div class="update-card">
@@ -107,7 +107,7 @@
     </div>
   </section>
 
-  <!-- ═══ AJOUTS ═══ -->
+  <!-- ═══ ENRICHIR ═══ -->
   <section class="admin-section">
     <h3>➕ Enrichir la base</h3>
     <div class="update-grid">
@@ -153,34 +153,76 @@
 </main>
 </div>
 
+<!-- ═══ RE-AUTH ADMIN INLINE (débloque la MAJ sans quitter la page) ═══ -->
+<div id="reauthModal" class="modal hidden">
+  <div class="modal-content">
+    <h2>🔒 Confirmation administrateur</h2>
+    <p class="hint">Saisissez le mot de passe admin — la mise à jour repart automatiquement après validation.</p>
+    <div class="form-group">
+      <label>Mot de passe admin</label>
+      <input type="password" id="reauthPwd" value="" placeholder="" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeReauth()">Annuler</button>
+      <button class="btn btn-danger" onclick="confirmReauth()">Valider et lancer</button>
+    </div>
+  </div>
+</div>
+
 <script src="data.js"></script>
 <script src="updater.js"></script>
 <script src="app.js"></script>
 <script>
-if(!isAdmin()){location.href="index.html";}
-else{
-  refreshAdminUI();renderTiers("all");
-  document.getElementById("ecgSelect").value=localStorage.getItem("kevf_ecg_color")||"water";
-  document.getElementById("autoToggle").checked=localStorage.getItem("kevf_auto_update")!=="false";
+"use strict";
+var pendingAdminAction=null;
+
+function updateSessionBadge(){
+  var b=document.getElementById("sessionBadge");
+  if(isAdmin()){b.textContent="🟢 Session admin active";b.classList.add("badge-admin");}
+  else{b.textContent="🔴 Session verrouillée";b.classList.remove("badge-admin");}
 }
+window.requestAdminReauth=function(cb){
+  pendingAdminAction=cb||null;
+  document.getElementById("reauthModal").classList.remove("hidden");
+  var f=document.getElementById("reauthPwd");f.value="";setTimeout(function(){f.focus();},60);
+};
+window.closeReauth=function(){
+  document.getElementById("reauthModal").classList.add("hidden");
+  document.getElementById("reauthPwd").value="";
+  pendingAdminAction=null;
+};
+window.confirmReauth=function(){
+  var f=document.getElementById("reauthPwd");var p=f.value;f.value="";
+  if(p==="Kevin83600"){
+    openAdminSession();
+    document.getElementById("reauthModal").classList.add("hidden");
+    updateSessionBadge();
+    var cb=pendingAdminAction;pendingAdminAction=null;
+    if(cb)cb();
+  }else{
+    f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);f.focus();
+  }
+};
+
 function refreshAdminUI(){
-  const d=getAppData();
-  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
+  var d=getAppData();
+  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
   set("aBrands",d.brands.length);set("aModels",d.models.length);set("aEngines",d.engines.length);set("aFaults",d.faults.length);
   document.getElementById("aPalier").textContent=localStorage.getItem("kevf_palier")||"0";
-  const b=localStorage.getItem("kevf_broadcast");
+  var b=localStorage.getItem("kevf_broadcast");
   document.getElementById("aBroadcast").textContent=b?new Date(+b).toLocaleString("fr-FR"):"Jamais";
-  const n=+localStorage.getItem("kevf_next_update")||0;
+  var n=+localStorage.getItem("kevf_next_update")||0;
   document.getElementById("aNext").textContent=n?new Date(n).toLocaleDateString("fr-FR"):"—";
 }
 window.refreshAdminUI=refreshAdminUI;
+
 function renderTiers(filter){
-  const tiers=getTiers();const tb=document.getElementById("tierBody");
-  const list=filter==="all"?tiers:tiers.filter(t=>t.status===filter);
+  var tiers=getTiers();var tb=document.getElementById("tierBody");
+  var list=filter==="all"?tiers:tiers.filter(function(t){return t.status===filter;});
   if(!list.length){tb.innerHTML='<tr><td colspan="4" class="empty">Aucun tiers dans cette catégorie</td></tr>';return;}
-  const ic={pending:"⏳",approved:"✅",refused:"❌",revoked:"🚫"};
-  tb.innerHTML=list.map(t=>{
-    let act="";
+  var ic={pending:"⏳",approved:"✅",refused:"❌",revoked:"🚫"};
+  tb.innerHTML=list.map(function(t){
+    var act="";
     if(t.status==="pending")act='<button class="btn btn-sm btn-success" onclick="setTier(\''+t.name+'\',\'approved\')">✓ Autoriser</button> <button class="btn btn-sm btn-danger" onclick="setTier(\''+t.name+'\',\'refused\')">✗ Refuser</button>';
     else if(t.status==="approved")act='<button class="btn btn-sm btn-warning" onclick="setTier(\''+t.name+'\',\'revoked\')">🚫 Révoquer</button>';
     else act='<button class="btn btn-sm btn-success" onclick="setTier(\''+t.name+'\',\'approved\')">✓ Ré-autoriser</button>';
@@ -188,24 +230,24 @@ function renderTiers(filter){
   }).join("");
 }
 function setTier(name,status){
-  const tiers=getTiers();const t=tiers.find(x=>x.name===name);
+  var tiers=getTiers();var t=tiers.find(function(x){return x.name===name;});
   if(t){t.status=status;saveTiers(tiers);renderTiers("all");}
 }
 function revokeAll(){
   if(!confirm("Révoquer TOUS les accès tiers autorisés ?"))return;
-  saveTiers(getTiers().map(t=>t.status==="approved"?{...t,status:"revoked"}:t));renderTiers("all");
+  saveTiers(getTiers().map(function(t){return t.status==="approved"?Object.assign({},t,{status:"revoked"}):t;}));renderTiers("all");
 }
 function broadcastUpdate(){
-  const n=getTiers().filter(t=>t.status==="approved").length;
+  var n=getTiers().filter(function(t){return t.status==="approved";}).length;
   if(!n){alert("Aucun tiers autorisé.");return;}
   localStorage.setItem("kevf_broadcast",Date.now().toString());
   localStorage.setItem("kevf_broadcast_palier",localStorage.getItem("kevf_palier")||"0");
   alert("📡 Diffusion envoyée à "+n+" tiers.\nMise à jour automatique à leur prochaine connexion.");refreshAdminUI();
 }
-function toggleAuto(){localStorage.setItem("kevf_auto_update",document.getElementById("autoToggle").checked);}
+function toggleAuto(){localStorage.setItem("kevf_auto_update",String(document.getElementById("autoToggle").checked));}
 function purgeNow(){
   if(!confirm("Purger tous les caches ?"))return;
-  if("caches"in window)caches.keys().then(ns=>Promise.all(ns.map(n=>caches.delete(n)))).then(()=>location.reload());
+  if("caches"in window)caches.keys().then(function(ns){return Promise.all(ns.map(function(n){return caches.delete(n);}));}).then(function(){location.reload();});
   else location.reload();
 }
 function resetBase(){
@@ -217,36 +259,44 @@ function setEcg(v){localStorage.setItem("kevf_ecg_color",v);location.reload();}
 function uploadWP(file){
   if(!file)return;
   if(file.size>2.5*1024*1024){alert("Image trop lourde (max 2,5 Mo)");return;}
-  const r=new FileReader();
-  r.onload=e=>{localStorage.setItem("kevf_wallpaper",e.target.result);
+  var r=new FileReader();
+  r.onload=function(e){localStorage.setItem("kevf_wallpaper",e.target.result);
     document.body.style.setProperty("--wallpaper-url","url("+e.target.result+")");
     document.body.classList.add("custom-wallpaper");alert("Fond appliqué et diffusé aux tiers ✔");};
   r.readAsDataURL(file);
 }
 function removeWP(){localStorage.removeItem("kevf_wallpaper");document.body.classList.remove("custom-wallpaper");}
 function addEngine(){
-  const v=id=>document.getElementById(id).value.trim();
-  const brand=v("nBrand"),model=v("nModel"),y1=+v("nY1"),y2=+v("nY2"),power=+v("nCh");
+  var v=function(id){return document.getElementById(id).value.trim();};
+  var brand=v("nBrand"),model=v("nModel"),y1=+v("nY1"),y2=+v("nY2"),power=+v("nCh");
   if(!brand||!model||!y1||!y2||!power){alert("Marque, modèle, années et puissance requis");return;}
-  const d=getAppData();
-  if(!d.brands.find(b=>b.name===brand))d.brands.push({name:brand,origin:"EU"});
-  if(!d.models.find(m=>m.brand===brand&&m.name===model))d.models.push({brand,name:model});
-  d.engines.push({id:d.engines.length,brand,model,y1,y2,displacement:v("nDisp"),capacity:+v("nCc")||0,power,kw:Math.round(power*0.7355),code:v("nCode"),energy:v("nEnergy")});
+  var d=getAppData();
+  if(!d.brands.find(function(b){return b.name===brand;}))d.brands.push({name:brand,origin:"EU"});
+  if(!d.models.find(function(m){return m.brand===brand&&m.name===model;}))d.models.push({brand:brand,name:model});
+  d.engines.push({id:d.engines.length,brand:brand,model:model,y1:y1,y2:y2,displacement:v("nDisp"),capacity:+v("nCc")||0,power:power,kw:Math.round(power*0.7355),code:v("nCode"),energy:v("nEnergy")});
   saveAppData(d);incrementPalier();refreshAdminUI();alert("Motorisation ajoutée ✔");
 }
 function addFault(){
-  const v=id=>document.getElementById(id).value.trim();
+  var v=function(id){return document.getElementById(id).value.trim();};
   if(!v("fTitle")){alert("Titre requis");return;}
-  const d=getAppData();
+  var d=getAppData();
   d.faults.push({id:"man-"+Date.now(),title:v("fTitle"),type:v("fType"),severity:v("fSev"),
     yearStart:+v("fY1")||2005,yearEnd:+v("fY2")||2027,
-    brands:v("fBrands")?v("fBrands").split(",").map(s=>s.trim()):[],
-    engineCodes:v("fCodes")?v("fCodes").split(",").map(s=>s.trim()):[],models:[],
+    brands:v("fBrands")?v("fBrands").split(",").map(function(s){return s.trim();}):[],
+    engineCodes:v("fCodes")?v("fCodes").split(",").map(function(s){return s.trim();}):[],models:[],
     symptoms:v("fSym"),causes:[],steps:v("fSteps")?v("fSteps").split("\n"):[],
-    dtcs:v("fDtc")?v("fDtc").split(",").map(s=>s.trim().toUpperCase()):[],
+    dtcs:v("fDtc")?v("fDtc").split(",").map(function(s){return s.trim().toUpperCase();}):[],
     organs:[],sources:v("fSrc")?[v("fSrc")]:[],interval:"",domains:[]});
   saveAppData(d);incrementPalier();refreshAdminUI();alert("Fiche enregistrée ✔");
-  ["fTitle","fSym","fSteps","fDtc","fSrc","fBrands","fCodes"].forEach(id=>document.getElementById(id).value="");
+  ["fTitle","fSym","fSteps","fDtc","fSrc","fBrands","fCodes"].forEach(function(id){document.getElementById(id).value="";});
+}
+
+/* ═══ BOOT ADMIN : jamais de redirection bloquante ═══ */
+refreshAdminUI();renderTiers("all");updateSessionBadge();
+document.getElementById("ecgSelect").value=localStorage.getItem("kevf_ecg_color")||"water";
+document.getElementById("autoToggle").checked=localStorage.getItem("kevf_auto_update")!=="false";
+if(!isAdmin()){
+  requestAdminReauth(function(){refreshAdminUI();renderTiers("all");});
 }
 </script>
 </body>
