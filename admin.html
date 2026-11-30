@@ -85,28 +85,38 @@
 </main>
 </div>
 
-<!-- ═══ ORDRE STRICT DES SCRIPTS (CORRIGÉ) ═══ -->
+<!-- ═══ ORDRE STRICT DES SCRIPTS ═══ -->
 <script src="boot-guard.js"></script>
 <script src="storage.js"></script>
 <script src="data.js"></script>
 <script src="correlation.js"></script>
 <script src="gapseed.js"></script>
-<script src="updater.js"></script>   <!-- <--- AVANT GAPFILLER -->
-<script src="gapfiller.js"></script> <!-- <--- APRÈS UPDATER -->
+<script src="updater.js"></script>   
+<script src="gapfiller.js"></script> 
 <script src="app.js"></script>
 
 <script>
 "use strict";
-// Vérification Admin au chargement
-if(!(window.isAdmin && isAdmin())){
-  alert("Accès réservé à l'Administrateur.");
-  location.href="index.html";
-} else {
+
+// ═══ GARDE ADMIN CORRIGÉE : ATTEND KEV_READY ═══
+window.addEventListener('DOMContentLoaded', async function() {
+  // On attend que app.js ait initialisé KEV_READY et isUserAdmin
+  if(window.KEV_READY) {
+    await window.KEV_READY;
+  }
+  
+  // Vérification stricte après initialisation
+  if(!(window.isAdmin && window.isAdmin())){
+    alert("Accès réservé à l'Administrateur. Veuillez vous connecter.");
+    location.href="index.html";
+    return;
+  }
+
   // Initialisation UI Admin
-  refreshAdminUI();
-  refreshStoragePanel();
+  if(window.refreshAdminUI) refreshAdminUI();
+  if(window.refreshStoragePanel) refreshStoragePanel();
   if(window.runGapAnalysis) runGapAnalysis();
-}
+});
 
 function refreshAdminUI(){
   var d=getAppData();
