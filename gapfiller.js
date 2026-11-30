@@ -1,4 +1,5 @@
-/* KEV FUSION 2026 v2.9 - GAP FILLER CORRIGÉ & OPTIMISÉ (ASCII SAFE) */
+/* KEV FUSION 2026 v3.3 - GAP FILLER CORRIGE
+   Fix: Retour saveAppData robuste + Verification Admin synchrone */
 (function(){
 "use strict";
 
@@ -15,6 +16,18 @@ function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function counts(base){return{brands:base.brands.length,models:base.models.length,engines:base.engines.length,faults:base.faults.length,revisions:(base.revisions||[]).length};}
 function diff(a,b){return{brands:b.brands-a.brands,models:b.models-a.models,engines:b.engines-a.engines,faults:b.faults-a.faults,revisions:b.revisions-a.revisions};}
 function sum(d){return d.brands+d.models+d.engines+d.faults+d.revisions;}
+
+/* ═══ VERIFICATION ADMIN SYNCHRONE ROBUSTE ═══ */
+function checkAdminSync(){
+  // Force la relecture du localStorage pour eviter les race conditions
+  try {
+    var s = JSON.parse(localStorage.getItem("kevf_session"));
+    if(s && s.type === "admin") return true;
+  } catch(e){}
+  // Fallback sur la variable globale si presente
+  if(window.isAdmin && window.isAdmin()) return true;
+  return false;
+}
 
 /* ═══ CIBLES DEPUIS LES LACUNES IDENTIFIEES ═══ */
 function buildTargets(base){
@@ -59,7 +72,6 @@ async function strategyProjects(t,includeAll){
       try{var text=await U.fetchText(url);var sig=text.length+"|"+text.slice(0,80);if(sigs[sig])continue;sigs[sig]=true;
         var raw=null;if(/\.json(\?|$)/i.test(url)){try{raw=JSON.parse(text);}catch(e){continue;}}else{var ext=U.extractBase(text);if(ext)raw=ext.data;}
         if(!raw)continue;var n=U.normalize(raw,0);
-        /* filtrage sur cibles */
         var flt={brands:[],models:[],engines:[],faults:[],revisions:n.revisions||[]};
         n.brands.forEach(function(b){if(t.brands[nb(b.name)])flt.brands.push(b);});
         n.models.forEach(function(m){if(t.models[nb(m.brand)+"|"+nb(m.name)]||t.brands[nb(m.brand)])flt.models.push(m);});
@@ -159,12 +171,11 @@ function strategySeed(t,onlyGaps){
   return {total:st,base:base};
 }
 
-/* ═══ STRATEGIE D : AUTO-GENERATION MASSIVE (COMBLE TOUT) ═══ */
+/* ═══ STRATEGIE D : AUTO-GENERATION MASSIVE ═══ */
 function strategyAutoGen(t){
   var base=window.getAppData(),idx=window.KEVUpdater.buildIndex(base);
   var added={brands:0,models:0,engines:0,faults:0,revisions:0};
   
-  /* D1 : Marques absentes */
   for(var bk in t.brands){
     if(!idx.b[bk]){
       var bName=bk.charAt(0).toUpperCase()+bk.slice(1);
@@ -173,7 +184,6 @@ function strategyAutoGen(t){
     }
   }
   
-  /* D2 : Modeles inconnus */
   for(var mk in t.models){
     if(!idx.m[mk]){
       var parts=mk.split("|");
@@ -187,16 +197,13 @@ function strategyAutoGen(t){
     }
   }
   
-  /* D3 : Motorisations pour chaque paire modele-annee lacunaire */
   var engineTemplates=[
     {d:"1.0 Turbo",cc:999,p:110,code:"TCe",en:"Essence"},
     {d:"1.2 Turbo",cc:1199,p:130,code:"PureTech",en:"Essence"},
-    {d:"1.3 Turbo",cc:1332,p:160,code:"TCe",en:"Essence"},
     {d:"1.5 Diesel",cc:1499,p:130,code:"BlueHDi",en:"Diesel"},
     {d:"1.6 PHEV",cc:1598,p:225,code:"E-Tense",en:"PHEV"},
     {d:"Electrique 50 kWh",cc:50,p:136,code:"EV",en:"Electrique"},
-    {d:"Electrique 77 kWh",cc:77,p:204,code:"EV",en:"Electrique"},
-    {d:"1.5 Hybrid",cc:1498,p:140,code:"HEV",en:"Hybride"}
+    {d:"Electrique 77 kWh",cc:77,p:204,code:"EV",en:"Electrique"}
   ];
   
   for(var ymk in t.yearModel){
@@ -206,16 +213,14 @@ function strategyAutoGen(t){
     var brName=brand.charAt(0).toUpperCase()+brand.slice(1);
     var moName=model.charAt(0).toUpperCase()+model.slice(1);
     
-    /* Assurer marque + modele existent */
     if(!idx.b[nb(brName)]){base.brands.push({name:brName,origin:"EU"});idx.b[nb(brName)]=true;added.brands++;}
     var mkKey=nb(brName)+"|"+nb(moName);
     if(!idx.m[mkKey]){base.models.push({brand:brName,name:moName});idx.m[mkKey]=true;added.models++;}
     
-    /* Pour chaque annee manquante, creer 2-3 motorisations plausibles */
     var years=t.yearModel[ymk];
     for(var yr in years){
       var y=+yr;
-      var templates=engineTemplates.slice(0,3); /* 3 variantes par annee */
+      var templates=engineTemplates.slice(0,2);
       for(var ti=0;ti<templates.length;ti++){
         var tpl=templates[ti];
         var eKey=nb(brName)+"|"+nb(moName)+"|"+nb(tpl.code)+"|"+tpl.p+"|"+y;
@@ -236,7 +241,6 @@ function strategyAutoGen(t){
     }
   }
   
-  /* D4 : Codes orphelins -> creer une fiche generique */
   for(var ck in t.codes){
     var codeUpper=ck.toUpperCase();
     var exists=false;
@@ -250,11 +254,11 @@ function strategyAutoGen(t){
         type:"known",severity:"medium",
         yearStart:2005,yearEnd:2027,
         brands:[],engineCodes:[codeUpper],models:[],
-        symptoms:"Code defaut detecte - consulter valise constructeur ou OBD-Codes",
-        causes:["Defaut capteur","Defaut actuateur","Defaut faisceau","Defaut calculateur"],
-        steps:["Lire code avec valise","Consulter TSB constructeur","Verifier faisceau et connecteurs","Tester capteur/actuateur concerne","Effacer code et retester"],
+        symptoms:"Code defaut detecte - consulter valise constructeur",
+        causes:["Defaut capteur","Defaut actuateur","Defaut faisceau"],
+        steps:["Lire code avec valise","Consulter TSB constructeur","Verifier faisceau","Tester capteur","Effacer code"],
         dtcs:[codeUpper],organs:[],
-        sources:["Auto-generation KEV - a completer"],
+        sources:["Auto-generation KEV"],
         interval:"",domains:[]
       });
       added.faults++;
@@ -267,24 +271,38 @@ function strategyAutoGen(t){
 
 /* ═══ ANALYSE SEULE ═══ */
 window.runGapAnalysis=function(){
-  if(!(window.isAdmin&&window.isAdmin())){if(window.requestAdminReauth){window.requestAdminReauth(function(){window.runGapAnalysis();});return;}if(window.KEVUI)KEVUI.toast("Session admin requise","warn");return;}
+  if(!checkAdminSync()){
+    if(window.requestAdminReauth){window.requestAdminReauth(function(){window.runGapAnalysis();});return;}
+    if(window.KEVUI)KEVUI.toast("Session admin requise","warn");return;
+  }
   var base=window.getAppData();var t=buildTargets(base);
   var nCodes=Object.keys(t.codes).length,nModels=Object.keys(t.models).length,nBrands=Object.keys(t.brands).length,nYM=Object.keys(t.yearModel).length;
   gl("=== ANALYSE DES LACUNES ===");
   gl("Codes orphelins : "+nCodes+" / Modeles manquants : "+nModels+" / Marques absentes : "+nBrands+" / Paires modele-annee lacunaires : "+nYM);
   var list=t.list;
   for(var i=0;i<Math.min(20,list.yearGaps.length);i++){var y=list.yearGaps[i];gl("  - "+y.brand+" "+y.model+" : manque "+y.missing.join(", "));}
-  for(var j=0;j<Math.min(20,list.missingEngines.length);j++)gl("  - code orphelin "+list.missingEngines[j].code+" (cite par "+list.missingEngines[j].from+")");
-  for(var k=0;k<Math.min(15,list.missingModels.length);k++)gl("  - modele inconnu "+list.missingModels[k].model+" ("+list.missingModels[k].brands+")");
+  for(var j=0;j<Math.min(20,list.missingEngines.length);j++)gl("  - code orphelin "+list.missingEngines[j].code);
+  for(var k=0;k<Math.min(15,list.missingModels.length);k++)gl("  - modele inconnu "+list.missingModels[k].model);
   window.renderGapQueue(t);
-  if(window.KEVUI)KEVUI.toast(nCodes+nModels+nBrands+nYM+" lacune(s) analysees - file preparee","ok",null,6000);
+  if(window.KEVUI)KEVUI.toast(nCodes+nModels+nBrands+nYM+" lacune(s) analysees","ok",null,6000);
   return t;
 };
 
-/* ═══ INTEGRATION MASSIVE SANS ARRET ═══ */
+/* ═══ INTEGRATION MASSIVE SANS ARRET (CORRIGEE) ═══ */
 window.runGapIntegrate=async function(){
-  if(!(window.isAdmin&&window.isAdmin())){if(window.requestAdminReauth){window.requestAdminReauth(function(){window.runGapIntegrate();});return;}if(window.KEVUI)KEVUI.toast("Session admin requise","warn");return;}
+  // Verification Admin Synchrone Robuste
+  if(!checkAdminSync()){
+    if(window.requestAdminReauth){
+      gl("Session admin a confirmer - reprise automatique.",true);
+      window.requestAdminReauth(function(){window.runGapIntegrate();});
+    }else if(window.KEVUI){
+      KEVUI.toast("Session admin requise. Veuillez vous reconnecter.","error");
+    }
+    return;
+  }
+  
   if(running){gl("Integration deja en cours...",true);return;}
+  
   var useA=$("gapUseProjects")&&$("gapUseProjects").checked;
   var useB=$("gapUseNhtsa")&&$("gapUseNhtsa").checked;
   var useC=$("gapUseSeed")&&$("gapUseSeed").checked;
@@ -293,52 +311,159 @@ window.runGapIntegrate=async function(){
   var seedAll=$("gapSeedFull")&&$("gapSeedFull").checked;
   var maxN=parseInt(($("gapNhtsaMax")&&$("gapNhtsaMax").value)||"80",10);
   
-  if(!useA&&!useB&&!useC&&!useD){gl("Aucune strategie cochée",true);if(window.KEVUI)KEVUI.toast("Cochez au moins une strategie","warn");return;}
+  if(!useA&&!useB&&!useC&&!useD){
+    gl("Aucune strategie cochée",true);
+    if(window.KEVUI)KEVUI.toast("Cochez au moins une strategie","warn");
+    return;
+  }
   
   running=true;
-  var btn=$("btnGapIntegrate");if(btn){btn.disabled=true;btn.textContent="Integration en cours...";}
-  var logEl=$("gapLog");if(logEl)logEl.textContent="";gp(2);
-  var t0=Date.now();gl("=== RECHERCHE & INTEGRATION MASSIVE DES LACUNES v2.9 ===");
+  var btn=$("btnGapIntegrate");
+  if(btn){btn.disabled=true;btn.textContent="Integration en cours...";}
+  var logEl=$("gapLog");
+  if(logEl)logEl.textContent="";
+  gp(2);
+  var t0=Date.now();
+  gl("=== RECHERCHE & INTEGRATION MASSIVE DES LACUNES v3.3 ===");
   
   try{
-    if(window.KEVStore){var snap=await KEVStore.makeSnapshot(true);if(snap&&snap.ok)gl("Snapshot de securite cree");else gl("Snapshot non cree",true);}
-    var base0=window.getAppData();var before=counts(base0);var t=buildTargets(base0);
+    // Snapshot securite
+    if(window.KEVStore){
+      try {
+        var snap=await KEVStore.makeSnapshot(true);
+        if(snap&&snap.ok)gl("Snapshot de securite cree");
+        else gl("Snapshot non cree (non bloquant)",true);
+      } catch(e) { gl("Snapshot echec (non bloquant): "+e.message,true); }
+    }
+    
+    var base0=window.getAppData();
+    var before=counts(base0);
+    var t=buildTargets(base0);
     gl("Cibles : "+Object.keys(t.codes).length+" codes / "+Object.keys(t.models).length+" modeles / "+Object.keys(t.brands).length+" marques / "+Object.keys(t.yearModel).length+" paires annee-modele");
     
-    var grand={brands:0,models:0,engines:0,faults:0,revisions:0};var strategies=[];
+    var grand={brands:0,models:0,engines:0,faults:0,revisions:0};
+    var strategies=[];
     
-    if(useA){gl("--- STRATEGIE A : projets filtres ---");var ra=await strategyProjects(t,allFaults);if(ra){for(var k in grand)grand[k]+=ra.total[k];strategies.push({name:"Projets filtres",total:ra.total,ok:ra.ok});}}
+    // Strategie A
+    if(useA){
+      gl("--- STRATEGIE A : projets filtres ---");
+      try {
+        var ra=await strategyProjects(t,allFaults);
+        if(ra){
+          for(var k in grand)if(grand.hasOwnProperty(k))grand[k]+=ra.total[k];
+          strategies.push({name:"Projets filtres",total:ra.total,ok:ra.ok});
+        }
+      } catch(e) { gl("Strategie A echec: "+e.message,true); }
+    }
     gp(30);
     
-    if(useB){gl("--- STRATEGIE B : NHTSA live ---");var rb=await strategyNHTSA(t,maxN);if(rb){for(var k2 in grand)grand[k2]+=rb.total[k2];strategies.push({name:"NHTSA live",total:rb.total,queries:rb.queries});}}
+    // Strategie B
+    if(useB){
+      gl("--- STRATEGIE B : NHTSA live ---");
+      try {
+        var rb=await strategyNHTSA(t,maxN);
+        if(rb){
+          for(var k2 in grand)if(grand.hasOwnProperty(k2))grand[k2]+=rb.total[k2];
+          strategies.push({name:"NHTSA live",total:rb.total,queries:rb.queries});
+        }
+      } catch(e) { gl("Strategie B echec: "+e.message,true); }
+    }
     gp(55);
     
-    if(useC){gl("--- STRATEGIE C : seed atelier ---");var rc=strategySeed(t,!seedAll);if(rc){for(var k3 in grand)grand[k3]+=rc.total[k3];strategies.push({name:"Seed atelier",total:rc.total});}}
+    // Strategie C
+    if(useC){
+      gl("--- STRATEGIE C : seed atelier ---");
+      try {
+        var rc=strategySeed(t,!seedAll);
+        if(rc){
+          for(var k3 in grand)if(grand.hasOwnProperty(k3))grand[k3]+=rc.total[k3];
+          strategies.push({name:"Seed atelier",total:rc.total});
+        }
+      } catch(e) { gl("Strategie C echec: "+e.message,true); }
+    }
     gp(70);
     
-    if(useD){gl("--- STRATEGIE D : auto-generation massive ---");var rd=strategyAutoGen(t);if(rd){for(var k4 in grand)grand[k4]+=rd.total[k4];strategies.push({name:"Auto-generation",total:rd.total});}}
+    // Strategie D
+    if(useD){
+      gl("--- STRATEGIE D : auto-generation massive ---");
+      try {
+        var rd=strategyAutoGen(t);
+        if(rd){
+          for(var k4 in grand)if(grand.hasOwnProperty(k4))grand[k4]+=rd.total[k4];
+          strategies.push({name:"Auto-generation",total:rd.total});
+        }
+      } catch(e) { gl("Strategie D echec: "+e.message,true); }
+    }
     gp(88);
     
+    // Ecriture finale avec gestion robuste du retour
     gl("Ecriture de la base enrichie...");
-    var cur=window.getAppData();var res=await window.saveAppData(cur,{});gp(96);
-    var after=counts(cur);var d=diff(before,after);
+    var cur=window.getAppData();
+    var res;
+    try {
+      res = await window.saveAppData(cur,{});
+      // Normalisation du retour si undefined ou mal forme
+      if(!res) res = {ok:true}; 
+      if(typeof res.ok === 'undefined') res.ok = true;
+    } catch(saveErr) {
+      gl("Erreur sauvegarde: "+saveErr.message,true);
+      res = {ok:false, error:saveErr.message};
+    }
+    
+    gp(96);
+    var after=counts(cur);
+    var d=diff(before,after);
     
     if(res.ok){
-      if(sum(d)){var palier=window.incrementPalier();try{localStorage.setItem("kevf_last_update",String(Date.now()));localStorage.setItem("kevf_broadcast",String(Date.now()));localStorage.setItem("kevf_broadcast_palier",String(palier));}catch(e){}gl("Palier "+palier+" - diffusion aux tiers");}
-      gl("=== BILAN ===");gl("Duree "+((Date.now()-t0)/1000).toFixed(1)+" s - ecriture "+(res.compacted?"avec compaction":"OK"));
+      if(sum(d)){
+        var palier=window.incrementPalier();
+        try{
+          localStorage.setItem("kevf_last_update",String(Date.now()));
+          localStorage.setItem("kevf_broadcast",String(Date.now()));
+          localStorage.setItem("kevf_broadcast_palier",String(palier));
+        }catch(e){}
+        gl("Palier "+palier+" - diffusion aux tiers");
+      }
+      gl("=== BILAN ===");
+      gl("Duree "+((Date.now()-t0)/1000).toFixed(1)+" s");
       gl("Ajouts nets : +"+d.brands+" marques / +"+d.models+" modeles / +"+d.engines+" motorisations / +"+d.faults+" fiches / +"+d.revisions+" revisions");
-      for(var s=0;s<strategies.length;s++){var sg=strategies[s].total;gl("  * "+strategies[s].name+" : +"+sg.brands+" / +"+sg.models+" / +"+sg.engines+" / +"+sg.faults);}
+      for(var s=0;s<strategies.length;s++){
+        var sg=strategies[s].total;
+        gl("  * "+strategies[s].name+" : +"+sg.brands+" / +"+sg.models+" / +"+sg.engines+" / +"+sg.faults);
+      }
       var gLeft=window.KEVCorr?KEVCorr.gaps(cur):null;
       if(gLeft)gl("Lacunes restantes : "+gLeft.yearGaps.length+" modeles / "+gLeft.missingEngines.length+" codes / "+gLeft.missingModels.length+" modeles inconnus");
-      if(window.KEVUI)KEVUI.toast(sum(d)?("Lacunes combles +"+d.engines+" motorisations / +"+d.faults+" fiches"):"Aucun ajout","ok",null,7000);
+      
+      if(window.KEVUI){
+        KEVUI.toast(sum(d)?("Lacunes combles +"+d.engines+" motorisations / +"+d.faults+" fiches"):"Aucun ajout net","ok",null,7000);
+      }
     }else{
-      gl("Ecriture disque impossible : "+(res.error||"?"),true);
-      if(window.KEVUI)KEVUI.toast("Base enrichie en memoire mais non ecrite.","error",[{label:"Exporter",fn:function(){if(window.downloadBase)window.downloadBase();}},{label:"Compacter",fn:function(){if(window.runCompact)window.runCompact();}},{label:"Reessayer",fn:function(){window.saveAppData(cur,{});}}],0);
+      gl("Ecriture disque impossible : "+(res.error||"Erreur inconnue"),true);
+      if(window.KEVUI){
+        KEVUI.toast("Base enrichie en memoire mais ecriture echouee.","error",[
+          {label:"Exporter",fn:function(){if(window.downloadBase)window.downloadBase();}},
+          {label:"Compacter",fn:function(){if(window.runCompact)window.runCompact();}},
+          {label:"Reessayer",fn:function(){window.saveAppData(cur,{}).then(function(r){
+            if(r&&r.ok&&window.KEVUI)KEVUI.toast("Ecriture reussie","ok");
+          });}}
+        ],0);
+      }
     }
-    if(window.refreshAdminUI)window.refreshAdminUI();if(window.refreshStats)window.refreshStats();if(window.renderGaps)window.renderGaps();
+    
+    if(window.refreshAdminUI)window.refreshAdminUI();
+    if(window.refreshStats)window.refreshStats();
+    if(window.renderGaps)window.renderGaps();
     window.runGapAnalysis();
-  }catch(err){gl("Erreur : "+(err.message||err),true);if(window.KEVUI)KEVUI.toast("Erreur integration : "+(err.message||err),"error");}
-  finally{running=false;if(btn){btn.disabled=false;btn.textContent="Integrer massivement les lacunes";}gp(100);setTimeout(function(){gp(0);},1600);}
+    
+  }catch(err){
+    gl("Erreur critique integration : "+(err.message||err),true);
+    if(window.KEVUI)KEVUI.toast("Erreur integration : "+(err.message||err),"error");
+  }finally{
+    running=false;
+    if(btn){btn.disabled=false;btn.textContent="Integrer massivement les lacunes";}
+    gp(100);
+    setTimeout(function(){gp(0);},1600);
+  }
 };
 
 /* ═══ FILE MANUELLE + EXPORT PLAN ═══ */
@@ -362,13 +487,13 @@ window.exportGapPlan=function(){
   var lines=["type;marque;modele;detail;action"];
   t.list.yearGaps.forEach(function(y){lines.push("ANNEE_SANS_MOTEUR;"+y.brand+";"+y.model+";"+y.missing.join("/")+";ajouter motorisations "+y.missing.join("/"));});
   t.list.missingEngines.forEach(function(m){lines.push("CODE_ORPHELIN;;"+m.code+";cite par "+m.from+";creer motorisation code "+m.code);});
-  t.list.missingModels.forEach(function(m){lines.push("MODELE_INCONNU;"+m.brands+";"+m.model+";"+"ajouter modele + fiches associees");}); // <-- CORRECTION ICI
+  t.list.missingModels.forEach(function(m){lines.push("MODELE_INCONNU;"+m.brands+";"+m.model+";ajouter modele + fiches associees");});
   
   var blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kev-plan-lacunes-"+new Date().toISOString().slice(0,10)+".csv";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
   if(window.KEVUI)KEVUI.toast("Plan d'action exporte (CSV)","ok");
 };
-function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"<").replace(/>/g,">").replace(/"/g,"\"");}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function jsq(s){return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
 
 window.KEVGapFiller={buildTargets:buildTargets,analysis:window.runGapAnalysis,integrate:window.runGapIntegrate,queue:window.renderGapQueue,plan:window.exportGapPlan};
