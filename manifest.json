@@ -1,25 +1,21 @@
 {
   "name": "KEV FUSION 2026 ULTIMATE",
   "short_name": "KEV FUSION",
-  "description": "Diagnostic automobile expert 2005-2027 — Pannes, Rappels, TSB, Motorisations corrélées",
-  "start_url": "/index.html",
-  "scope": "/",
+  "description": "Diagnostic automobile expert 2005-2027 — pannes, rappels, TSB, motorisations corrélées, toutes origines",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0a1628",
   "theme_color": "#0a1628",
-  "categories": ["utilities", "productivity", "education"],
+  "lang": "fr",
+  "categories": ["utilities", "productivity"],
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='96' fill='%230a1628'/><text x='256' y='320' font-size='320' text-anchor='middle' fill='%23ffd700'>⚡</text></svg>",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230a1628'/%3E%3Cpath d='M280 60 L150 290 h80 L210 452 L370 210 h-85 Z' fill='%23ffd700'/%3E%3C/svg%3E",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ],
-  "permissions": ["offline-storage", "network-information"],
-  "lang": "fr",
-  "dir": "ltr",
-  "related_applications": [],
-  "prefer_related_applications": false
+  ]
 }
