@@ -12,213 +12,299 @@
 <div class="sea-bg" aria-hidden="true"></div>
 <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
-<!-- ÉCRAN DE SECOURS SI NON ADMIN -->
 <div id="adminLockScreen" class="screen hidden" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;">
   <div class="login-card" style="max-width:400px;text-align:center;">
     <h2 style="color:var(--acc);margin-bottom:10px;">🔒 Accès Administrateur</h2>
-    <p class="hint" style="margin-bottom:20px;">Votre session n'a pas été reconnue.<br>Veuillez vous identifier pour accéder à la console.</p>
+    <p class="hint" style="margin-bottom:20px;">Session non reconnue. Identifiez-vous.</p>
     <div class="form-group">
       <label>Mot de passe Admin</label>
-      <input type="password" id="lockAdminPwd" placeholder="••••••••" autocomplete="new-password" style="text-align:center;">
+      <input type="password" id="lockAdminPwd" placeholder="••••••••" autocomplete="new-password">
     </div>
-    <button class="btn btn-primary btn-full" onclick="unlockAdminConsole()">Déverrouiller la Console</button>
+    <button class="btn btn-primary btn-full" onclick="unlockAdminConsole()">Déverrouiller</button>
     <p id="lockStatus" class="status" style="margin-top:10px;"></p>
-    <button class="btn btn-ghost" style="margin-top:15px;width:100%;" onclick="location.href='index.html'">← Retour à l'accueil</button>
+    <button class="btn btn-ghost" style="margin-top:15px;width:100%;" onclick="location.href='index.html'">← Retour accueil</button>
   </div>
 </div>
 
-<!-- CONTENU PRINCIPAL (Caché par défaut tant que non vérifié) -->
 <div id="adminMainContent" class="screen hidden">
 <header class="app-header">
   <div class="header-left"><span class="logo-mini">⚙️</span><h2>Console Admin</h2></div>
   <div class="header-right">
-    <span id="sessionBadge" class="badge badge-admin">🟢 Session active</span>
-    <button class="btn btn-sm btn-ghost" onclick="location.href='index.html'">← Retour Diagnostic</button>
-    <button class="btn btn-sm btn-danger" onclick="logout()">🚪 Déconnexion</button>
+    <span class="badge badge-admin">🟢 Session active</span>
+    <button class="btn btn-sm btn-ghost" onclick="location.href='index.html'">← Diagnostic</button>
+    <button class="btn btn-sm btn-danger" onclick="logout()">🚪</button>
   </div>
 </header>
 
 <main class="admin-main">
-  <!-- ═══ SECTION 1 : LACUNES & INTEGRATION MASSIVE ═══ -->
+
+  <!-- ═══ TIERS : GESTION COMPLETE ═══ -->
   <section class="admin-section">
-    <h3>🎯 Recherche & intégration massive des lacunes</h3>
-    <p class="hint">Comble toutes les marques/modèles/motorisations manquants. Stratégies cumulables.</p>
-    <div class="gap-strategy">
-      <label class="check-line"><input type="checkbox" id="gapUseProjects" checked> 🅰️ Projets filtrés (GitHub)</label>
-      <label class="check-line"><input type="checkbox" id="gapUseNhtsa" checked> 🅱️ NHTSA Live (USA/EU)</label>
-      <label class="check-line"><input type="checkbox" id="gapUseSeed" checked> 🅲️ Seed Atelier (Hors ligne)</label>
-      <label class="check-line"><input type="checkbox" id="gapUseAutoGen" checked> 🅳️ Auto-Génération Massive (Crée tout ce qui manque)</label>
+    <h3>👥 Gestion des accès tiers</h3>
+    <div class="btn-row">
+      <span class="chip chip-ok" id="cntApproved">0 autorisés</span>
+      <span class="chip chip-warn" id="cntPending">0 en attente</span>
+      <span class="chip chip-bad" id="cntRefused">0 refusés</span>
+      <span class="chip" id="cntRevoked">0 révoqués</span>
+    </div>
+    <label class="check-line"><input type="checkbox" id="manualTierToggle" onchange="toggleManualTier()"> Validation manuelle obligatoire des NOUVEAUX tiers (défaut : connexion immédiate avec mot de passe)</label>
+    <div class="btn-row">
+      <button class="btn btn-sm btn-ghost" onclick="renderTiers('all')">Tous</button>
+      <button class="btn btn-sm btn-warning" onclick="renderTiers('pending')">⏳ En attente</button>
+      <button class="btn btn-sm btn-success" onclick="renderTiers('approved')">✅ Autorisés</button>
+      <button class="btn btn-sm btn-danger" onclick="renderTiers('refused')">❌ Refusés</button>
+      <button class="btn btn-sm btn-ghost" onclick="renderTiers('revoked')">🚫 Révoqués</button>
+    </div>
+    <table class="admin-table">
+      <thead><tr><th>Prénom</th><th>Demande</th><th>Dernière connexion</th><th>Statut</th><th>Actions</th></tr></thead>
+      <tbody id="tierBody"><tr><td colspan="5" class="empty">Aucun tiers</td></tr></tbody>
+    </table>
+  </section>
+
+  <!-- ═══ MOT DE PASSE TIERS ═══ -->
+  <section class="admin-section">
+    <h3>🔑 Mot de passe tiers (modifiable en temps réel)</h3>
+    <p class="hint">Appliqué immédiatement à toutes les connexions tiers de cet appareil/origine. Peut être inclus dans la diffusion pour les appareils distants.</p>
+    <div class="form-row" style="max-width:520px;">
+      <div class="form-group">
+        <label>Mot de passe actuel</label>
+        <input type="text" id="curTierPwd" readonly>
+      </div>
+      <div class="form-group">
+        <label>Nouveau mot de passe (4 car. min)</label>
+        <input type="text" id="newTierPwd" placeholder="Nouveau code tiers" autocomplete="off">
+      </div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" id="btnGapAnalyze" onclick="runGapAnalysis()">🔍 Analyser les lacunes</button>
-      <button class="btn btn-success" id="btnGapIntegrate" onclick="runGapIntegrate()">⛏️ INTÉGRER MASSIVEMENT (Correction totale)</button>
-      <button class="btn btn-ghost" onclick="exportGapPlan()">📤 Exporter Plan CSV</button>
+      <button class="btn btn-primary" onclick="saveNewTierPwd()">💾 Appliquer immédiatement</button>
+      <button class="btn btn-ghost" onclick="showCurPwd()">👁 Afficher/Masquer</button>
+    </div>
+    <p id="pwdStatus" class="status"></p>
+  </section>
+
+  <!-- ═══ DIFFUSION ═══ -->
+  <section class="admin-section">
+    <h3>📡 Diffusion de la base amplifiée aux tiers</h3>
+    <p class="hint">1) « Diffuser » marque la version locale (tiers sur cet appareil : reload auto à leur connexion). 2) « Générer broadcast.json » produit le fichier à déposer sur GitHub Pages : tous les tiers distants le fusionneront automatiquement à leur prochain lancement d'APK.</p>
+    <div class="update-grid">
+      <div class="update-card">
+        <h4>État</h4>
+        <p>Palier : <strong id="aPalier">0</strong></p>
+        <p>Dernière diffusion : <span id="aBroadcast">—</span></p>
+        <label class="check-line"><input type="checkbox" id="bcastIncludePwd" checked> Inclure le mot de passe tiers dans broadcast.json</label>
+        <button class="btn btn-warning btn-full" onclick="broadcastUpdate()">📡 Diffuser (local)</button>
+        <button class="btn btn-success btn-full" style="margin-top:8px" onclick="genBroadcastJson()">📤 Générer broadcast.json (distant)</button>
+      </div>
+      <div class="update-card">
+        <h4>Auto-intégration au lancement</h4>
+        <p>À chaque ouverture de l'APK en admin, les lacunes (marques, modèles, motorisations, codes orphelins) sont détectées et comblées automatiquement (seed + auto-génération + projets si en ligne).</p>
+        <p class="hint">Statut : <span id="autoGapState">—</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ LACUNES ═══ -->
+  <section class="admin-section">
+    <h3>🎯 Recherche & intégration massive des lacunes</h3>
+    <div class="gap-strategy">
+      <label class="check-line"><input type="checkbox" id="gapUseProjects" checked> 🅰️ Projets filtrés (GitHub)</label>
+      <label class="check-line"><input type="checkbox" id="gapUseNhtsa"> 🅱️ NHTSA Live</label>
+      <label class="check-line"><input type="checkbox" id="gapUseSeed" checked> 🅲️ Seed Atelier</label>
+      <label class="check-line"><input type="checkbox" id="gapUseAutoGen" checked> 🅳️ Auto-Génération (profil énergétique respecté : EV = 100% électrique)</label>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runGapAnalysis()">🔍 Analyser</button>
+      <button class="btn btn-success" id="btnGapIntegrate" onclick="runGapIntegrate()">⛏️ INTÉGRER MASSIVEMENT</button>
+      <button class="btn btn-ghost" onclick="exportGapPlan()">📤 Plan CSV</button>
     </div>
     <div class="progress-bar"><div class="progress-fill" id="gapProgress"></div></div>
     <div class="sync-log" id="gapLog">En attente...</div>
-    
     <table class="admin-table" style="margin-top:10px">
-      <thead><tr><th>Type</th><th>Marque / Modèle</th><th>Détail</th><th>Action</th></tr></thead>
+      <thead><tr><th>Type</th><th>Marque / Modèle / Code</th><th>Détail</th><th>Action</th></tr></thead>
       <tbody id="gapQueueBody"><tr><td colspan="4" class="empty">Lancez Analyse</td></tr></tbody>
     </table>
   </section>
 
-  <!-- ═══ SECTION 2 : STOCKAGE & BACKUP ═══ -->
+  <!-- ═══ STOCKAGE ═══ -->
   <section class="admin-section">
-    <h3>💾 Stockage & Intégrité</h3>
+    <h3>💾 Stockage</h3>
     <div class="storage-grid">
       <div class="storage-card">
         <label>Moteur</label>
         <div class="kv-row"><span>Type</span><b id="stMode" class="chip">—</b></div>
-        <div class="kv-row"><span>Taille Base</span><b id="stRaw" class="chip">—</b></div>
-        <div class="kv-row"><span>Sur Disque</span><b id="stStored" class="chip">—</b></div>
+        <div class="kv-row"><span>Base brute</span><b id="stRaw" class="chip">—</b></div>
+        <div class="kv-row"><span>Sur disque</span><b id="stStored" class="chip">—</b></div>
       </div>
       <div class="storage-card">
         <label>Actions</label>
         <button class="btn btn-sm btn-primary" onclick="doCompact()">🧮 Compacter</button>
-        <button class="btn btn-sm btn-success" onclick="exportFullBase()">📤 EXPORTER BASE</button>
+        <button class="btn btn-sm btn-success" onclick="exportFullBase()">📤 EXPORTER</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="safeImportFile(this.files[0],this)">
-        <button class="btn btn-sm btn-warning" onclick="document.getElementById('importFile').click()">📥 IMPORTER JSON</button>
-        <button class="btn btn-sm btn-danger" onclick="resetBase()">💣 RESET TOTAL</button>
+        <button class="btn btn-sm btn-warning" onclick="document.getElementById('importFile').click()">📥 IMPORTER</button>
+        <button class="btn btn-sm btn-danger" onclick="resetBase()">💣 RESET</button>
       </div>
     </div>
-    <div class="sync-log" id="storageLog">Logs stockage...</div>
-  </section>
-
-  <!-- ═══ SECTION 3 : DIFFUSION TIERS ═══ -->
-  <section class="admin-section">
-    <h3>📡 Diffusion aux Tiers (Temps Réel)</h3>
-    <p class="hint">Une fois validé ci-dessous, les tiers reçoivent la MAJ automatiquement à leur prochaine connexion.</p>
-    <div class="update-grid">
-      <div class="update-card">
-        <h4>État Actuel</h4>
-        <p>Palier Local : <strong id="aPalier">0</strong></p>
-        <p>Dernière Diffusion : <span id="aBroadcast">—</span></p>
-        <button class="btn btn-warning btn-full" onclick="broadcastUpdate()">📡 VALIDER ET DIFFUSER AUX TIERS</button>
-      </div>
-    </div>
+    <div class="sync-log" id="storageLog">Logs...</div>
   </section>
 </main>
 </div>
 
-<!-- ═══ ORDRE STRICT DES SCRIPTS ═══ -->
 <script src="boot-guard.js"></script>
 <script src="storage.js"></script>
 <script src="data.js"></script>
 <script src="correlation.js"></script>
 <script src="gapseed.js"></script>
-<script src="updater.js"></script>   
-<script src="gapfiller.js"></script> 
+<script src="updater.js"></script>
+<script src="gapfiller.js"></script>
 <script src="app.js"></script>
-
 <script>
 "use strict";
+var pwdVisible=false;
 
-// ═══ LOGIQUE DE DÉVERROUILLAGE SÉCURISÉ ═══
-function checkAdminAccess() {
-  // 1. Vérification synchrone immédiate via localStorage
-  var isAdmin = false;
-  try {
-    var s = JSON.parse(localStorage.getItem("kevf_session"));
-    if(s && s.type === "admin") isAdmin = true;
-  } catch(e){}
-  
-  // 2. Fallback sur la variable globale si app.js a déjà chargé
-  if(!isAdmin && window.isAdmin && window.isAdmin()) isAdmin = true;
-
-  if(isAdmin) {
-    // Accès autorisé : afficher le contenu, cacher le lock
-    document.getElementById("adminLockScreen").style.display = "none";
+function checkAdminAccess(){
+  var ok=false;
+  try{var s=JSON.parse(localStorage.getItem("kevf_session"));if(s&&s.type==="admin")ok=true;}catch(e){}
+  if(!ok&&window.isAdmin&&window.isAdmin())ok=true;
+  if(ok){
+    document.getElementById("adminLockScreen").style.display="none";
     document.getElementById("adminMainContent").classList.remove("hidden");
     initAdminUI();
-  } else {
-    // Accès refusé : afficher le lock, cacher le contenu
-    document.getElementById("adminLockScreen").style.display = "flex";
+  }else{
+    document.getElementById("adminLockScreen").style.display="flex";
     document.getElementById("adminMainContent").classList.add("hidden");
   }
 }
-
-function unlockAdminConsole() {
-  var pwd = document.getElementById("lockAdminPwd").value;
-  var status = document.getElementById("lockStatus");
-  
-  if(pwd === "Kevin83600") {
-    // Force la session admin
-    if(window.openAdminSession) window.openAdminSession();
-    else {
-      localStorage.setItem("kevf_session", JSON.stringify({type:"admin", ts:Date.now()}));
-      if(window.isAdmin) window.isAdmin = function(){return true;};
-    }
-    status.className = "status success";
-    status.textContent = "Accès accordé. Chargement...";
-    setTimeout(function(){
-      location.reload(); // Recharge pour initialiser proprement l'UI
-    }, 800);
-  } else {
-    status.className = "status error";
-    status.textContent = "Mot de passe incorrect.";
-    document.getElementById("lockAdminPwd").classList.add("shake");
-    setTimeout(function(){document.getElementById("lockAdminPwd").classList.remove("shake");}, 400);
+function unlockAdminConsole(){
+  var p=document.getElementById("lockAdminPwd").value;
+  var st=document.getElementById("lockStatus");
+  if(p==="Kevin83600"){
+    if(window.openAdminSession)window.openAdminSession();
+    else localStorage.setItem("kevf_session",JSON.stringify({type:"admin",ts:Date.now()}));
+    st.className="status success";st.textContent="Accès accordé...";
+    setTimeout(function(){location.reload();},700);
+  }else{
+    st.className="status error";st.textContent="Mot de passe incorrect.";
   }
 }
-
-function initAdminUI() {
-  if(window.refreshAdminUI) window.refreshAdminUI();
-  if(window.refreshStoragePanel) window.refreshStoragePanel();
-  if(window.runGapAnalysis) window.runGapAnalysis();
+function initAdminUI(){
+  refreshAdminUI();
+  refreshStoragePanel();
+  renderTiers("all");
+  loadTierPwdUI();
+  document.getElementById("manualTierToggle").checked=localStorage.getItem("kevf_manual_tier")==="1";
+  document.getElementById("autoGapState").textContent="ACTIVE (1 fois par ouverture d'APK)";
+  if(window.runGapAnalysis)window.runGapAnalysis();
 }
-
-// ═══ FONCTIONS UI ADMIN ═══
 function refreshAdminUI(){
-  var d=getAppData();
-  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
+  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=v;};
   set("aPalier",localStorage.getItem("kevf_palier")||"0");
-  var b=localStorage.getItem("kevf_broadcast");
-  document.getElementById("aBroadcast").textContent=b?new Date(+b).toLocaleString("fr-FR"):"Jamais";
+  var b=localStorage.getItem("kevf_broadcast_ts")||localStorage.getItem("kevf_broadcast");
+  set("aBroadcast",b?new Date(+b).toLocaleString("fr-FR"):"Jamais");
 }
 window.refreshAdminUI=refreshAdminUI;
-
 function refreshStoragePanel(){
   if(typeof KEVStore==="undefined")return;
   var s=KEVStore.stats(),F=KEVStore.fmtBytes;
-  document.getElementById("stMode").textContent=s.mode==="idb"?"IndexedDB":"LocalStorage";
-  document.getElementById("stRaw").textContent=F(s.bytesRaw);
-  document.getElementById("stStored").textContent=F(s.bytesStored);
+  var m=document.getElementById("stMode");if(m)m.textContent=s.mode==="idb"?"IndexedDB":"LocalStorage";
+  var r=document.getElementById("stRaw");if(r)r.textContent=F(s.bytesRaw);
+  var d=document.getElementById("stStored");if(d)d.textContent=F(s.bytesStored);
 }
 window.refreshStoragePanel=refreshStoragePanel;
 
-async function doCompact(){
-  var r=await window.runCompact();
-  if(r.ok){alert("Compaction OK");refreshStoragePanel();}
+/* ═══ TIERS ═══ */
+var tierFilter="all";
+function renderTiers(filter){
+  tierFilter=filter||tierFilter;
+  var tiers=window.getTiers?getTiers():[];
+  var cnt={approved:0,pending:0,refused:0,revoked:0};
+  tiers.forEach(function(t){if(cnt[t.status]!==undefined)cnt[t.status]++;});
+  document.getElementById("cntApproved").textContent=cnt.approved+" autorisés";
+  document.getElementById("cntPending").textContent=cnt.pending+" en attente";
+  document.getElementById("cntRefused").textContent=cnt.refused+" refusés";
+  document.getElementById("cntRevoked").textContent=cnt.revoked+" révoqués";
+  var list=tierFilter==="all"?tiers:tiers.filter(function(t){return t.status===tierFilter;});
+  var tb=document.getElementById("tierBody");
+  if(!list.length){tb.innerHTML='<tr><td colspan="5" class="empty">Aucun tiers dans cette catégorie</td></tr>';return;}
+  var badge={approved:'<span class="tag tag-ok">✅ AUTORISÉ</span>',pending:'<span class="tag tag-warn">⏳ EN ATTENTE</span>',refused:'<span class="tag tag-bad">❌ REFUSÉ</span>',revoked:'<span class="tag tag-bad">🚫 RÉVOQUÉ</span>'};
+  tb.innerHTML=list.map(function(t){
+    var act="";
+    if(t.status!=="approved")act+='<button class="btn btn-sm btn-success" onclick="setTierStatus(\''+jsq(t.name)+'\',\'approved\')">✓ Autoriser</button> ';
+    if(t.status!=="refused")act+='<button class="btn btn-sm btn-danger" onclick="setTierStatus(\''+jsq(t.name)+'\',\'refused\')">✗ Refuser</button> ';
+    if(t.status==="approved")act+='<button class="btn btn-sm btn-warning" onclick="setTierStatus(\''+jsq(t.name)+'\',\'revoked\')">🚫 Révoquer</button> ';
+    act+='<button class="btn btn-sm btn-ghost" onclick="deleteTier(\''+jsq(t.name)+'\')">🗑</button>';
+    return '<tr><td><strong>'+esc(t.name)+'</strong></td><td>'+new Date(t.date).toLocaleDateString("fr-FR")+'</td><td>'+(t.lastLogin?new Date(t.lastLogin).toLocaleString("fr-FR"):"jamais")+'</td><td>'+(badge[t.status]||t.status)+'</td><td>'+act+'</td></tr>';
+  }).join("");
 }
-async function exportFullBase(){
-  if(window.downloadBase)window.downloadBase();
+function setTierStatus(name,status){
+  var tiers=getTiers();
+  for(var i=0;i<tiers.length;i++){if(tiers[i].name===name){tiers[i].status=status;break;}}
+  saveTiers(tiers);renderTiers();
+  if(window.KEVUI)KEVUI.toast(name+" -> "+status,"ok",null,2500);
 }
-async function resetBase(){
-  if(confirm("RESET TOTAL ?")){
-    await KEVStore.wipe();
-    location.reload();
-  }
+function deleteTier(name){
+  if(!confirm("Supprimer définitivement le tiers "+name+" ?"))return;
+  saveTiers(getTiers().filter(function(t){return t.name!==name;}));
+  renderTiers();
 }
+function toggleManualTier(){
+  localStorage.setItem("kevf_manual_tier",document.getElementById("manualTierToggle").checked?"1":"0");
+  if(window.KEVUI)KEVUI.toast("Mode validation "+(document.getElementById("manualTierToggle").checked?"activé":"désactivé"),"info");
+}
+function jsq(s){return String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+/* ═══ MDP TIERS ═══ */
+function loadTierPwdUI(){
+  var el=document.getElementById("curTierPwd");
+  if(el){el.value=window.getTierPwd?getTierPwd():"Expert83";el.type="password";}
+  pwdVisible=false;
+}
+function showCurPwd(){
+  var el=document.getElementById("curTierPwd");if(!el)return;
+  pwdVisible=!pwdVisible;el.type=pwdVisible?"text":"password";
+}
+function saveNewTierPwd(){
+  var v=document.getElementById("newTierPwd").value.trim();
+  var st=document.getElementById("pwdStatus");
+  if(v.length<4){st.className="status error";st.textContent="4 caractères minimum.";return;}
+  if(window.setTierPwd&&setTierPwd(v)){
+    st.className="status success";st.textContent="Mot de passe tiers mis à jour en temps réel ✔";
+    document.getElementById("newTierPwd").value="";
+    loadTierPwdUI();
+    if(window.KEVUI)KEVUI.toast("Mot de passe tiers modifié","ok");
+  }else{st.className="status error";st.textContent="Échec de l'enregistrement.";}
+}
+
+/* ═══ DIFFUSION ═══ */
 function broadcastUpdate(){
-  var palier=localStorage.getItem("kevf_palier")||"0";
-  localStorage.setItem("kevf_broadcast",String(Date.now()));
-  localStorage.setItem("kevf_broadcast_palier",palier);
-  alert("Diffusion validée ! Les tiers recevront la MAJ au prochain lancement.");
+  var ts=Date.now();
+  localStorage.setItem("kevf_broadcast_ts",String(ts));
+  localStorage.setItem("kevf_broadcast",String(ts));
   refreshAdminUI();
+  if(window.KEVUI)KEVUI.toast("Diffusion locale validée - tiers rechargés à leur connexion","ok",null,5000);
+}
+function genBroadcastJson(){
+  var base=getAppData();
+  var inc=document.getElementById("bcastIncludePwd").checked;
+  var payload={ts:Date.now(),palier:+(localStorage.getItem("kevf_palier")||0),base:base};
+  if(inc)payload.tierPwd=window.getTierPwd?getTierPwd():"Expert83";
+  var blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="broadcast.json";
+  a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  broadcastUpdate();
+  if(window.KEVUI)KEVUI.toast("broadcast.json généré : déposez-le à la racine du repo GitHub","ok",null,8000);
 }
 
-// ═══ DÉMARRAGE ═══
-// On attend que le DOM soit prêt, puis on vérifie l'accès
-document.addEventListener("DOMContentLoaded", function() {
-  // Petit délai pour laisser app.js initialiser KEV_READY si nécessaire
-  setTimeout(checkAdminAccess, 100);
-});
+/* ═══ STOCKAGE ═══ */
+async function doCompact(){var r=await window.runCompact();if(r&&r.ok){refreshStoragePanel();if(window.KEVUI)KEVUI.toast("Compacté","ok");}}
+function exportFullBase(){if(window.downloadBase)downloadBase();}
+async function resetBase(){if(confirm("RESET TOTAL ?")){await KEVStore.wipe();location.reload();}}
 
-// Sécurité : si app.js met du temps, on revérifie après son chargement complet
-window.addEventListener("load", function() {
-  setTimeout(checkAdminAccess, 500);
-});
+document.addEventListener("DOMContentLoaded",function(){setTimeout(checkAdminAccess,100);});
+window.addEventListener("load",function(){setTimeout(checkAdminAccess,400);});
 </script>
 </body>
 </html>
