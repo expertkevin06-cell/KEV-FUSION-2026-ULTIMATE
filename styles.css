@@ -203,3 +203,9 @@ body{background:#fff;color:#000}.section-card,.fault-card{background:#fff;border
   .maint-table th, .maint-table td { border: 1px solid #ccc; padding: 8px; text-align: left; }
   .btn-row, .cache-indicator, .sea-bg, #ecgCanvas { display: none !important; }
 }
+/* v3.9 statuts tiers */
+.tag-ok{background:rgba(0,230,118,.2);color:#00e676}
+.tag-warn{background:rgba(255,167,38,.2);color:#ffa726}
+.tag-bad{background:rgba(255,61,87,.22);color:#ff3d57}
+.chip-bad{background:rgba(255,61,87,.18);color:#ff3d57}
+#curTierPwd{font-family:ui-monospace,monospace;letter-spacing:2px}
