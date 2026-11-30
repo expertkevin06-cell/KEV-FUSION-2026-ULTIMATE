@@ -16,7 +16,7 @@
 <header class="app-header">
   <div class="header-left"><span class="logo-mini">⚙️</span><h2>Console Admin</h2></div>
   <div class="header-right">
-    <span id="sessionBadge" class="badge badge-admin">🟢 Session admin active</span>
+    <span id="sessionBadge" class="badge badge-admin">🟢 Session active</span>
     <button class="btn btn-sm btn-ghost" onclick="location.href='index.html'">← Diagnostic</button>
     <button class="btn btn-sm btn-danger" onclick="logout()">🚪</button>
   </div>
@@ -30,21 +30,62 @@
     <div class="stat-card stat-red"><span class="stat-number" id="aFaults">—</span><span class="stat-label">Fiches</span></div>
   </div>
 
-  <!-- ═══ MISE À JOUR MANUELLE ═══ -->
+  <!-- ═══ STOCKAGE ═══ -->
+  <section class="admin-section" id="storageSection">
+    <h3>💾 Stockage & intégrité de la base</h3>
+    <div id="storageAlert" class="storage-alert hidden"></div>
+    <div class="storage-grid">
+      <div class="storage-card">
+        <label>Moteur & régime</label>
+        <div class="kv-row"><span>Moteur</span><b id="stMode" class="chip">—</b></div>
+        <div class="kv-row"><span>Compression</span><b id="stGz" class="chip">—</b></div>
+        <div class="kv-row"><span>Persistance</span><b id="stPersist" class="chip">—</b></div>
+        <div class="kv-row"><span>Écritures</span><b id="stSaves" class="chip">—</b></div>
+        <div class="kv-row"><span>Dernière</span><b id="stLast" class="chip">—</b></div>
+      </div>
+      <div class="storage-card">
+        <label>Occupation du stockage</label>
+        <div class="gauge"><div class="gauge-fill" id="stGauge"></div><span class="gauge-txt" id="stPct">—</span></div>
+        <p class="hint" id="stQuota">—</p>
+        <div class="mini-stats">
+          <div><b id="stRaw">—</b><span>Base brute</span></div>
+          <div><b id="stStored">—</b><span>Sur disque</span></div>
+          <div><b id="stRatio">—</b><span>Gain compression</span></div>
+          <div><b id="stFree">—</b><span>Espace libre</span></div>
+        </div>
+      </div>
+      <div class="storage-card">
+        <label>Répartition de la base</label>
+        <div id="stBreakdown" class="breakdown"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-sm btn-primary" onclick="doCompact()">🧮 Optimiser & compacter</button>
+      <button class="btn btn-sm btn-success" onclick="doAudit()">🩺 Audit d'intégrité</button>
+      <button class="btn btn-sm btn-ghost" onclick="doSnapshot()">📸 Snapshot</button>
+      <button class="btn btn-sm btn-warning" onclick="doRestore()">↩️ Restaurer snapshot</button>
+      <button class="btn btn-sm btn-ghost" onclick="doPersist()">🛡️ Stockage persistant</button>
+      <button class="btn btn-sm btn-ghost" onclick="doWriteTest()">🧪 Tester l'écriture</button>
+      <button class="btn btn-sm btn-success" onclick="exportFullBase()">📤 Exporter</button>
+      <button class="btn btn-sm btn-danger" onclick="doWipeCaches()">🗑️ Vider les caches</button>
+    </div>
+    <div class="sync-log" id="storageLog">Moteur IndexedDB binaire + compression gzip : la base n'est plus limitée par le quota localStorage de 5 Mo.</div>
+  </section>
+
+  <!-- ═══ MAJ MANUELLE ═══ -->
   <section class="admin-section">
     <h3>🔄 MISE À JOUR MANUELLE — Réintégration massive des bases projets</h3>
-    <p class="hint">Récupère et fusionne les bases actualisées de : v3-fusion-techdiag-maintenance · V2newprojet2026 (MECADATA) · auto-diagnostic — sans doublon, sans écraser vos données.</p>
+    <p class="hint">Fusionne les bases actualisées de v3-fusion-techdiag-maintenance · V2newprojet2026 (MECADATA) · auto-diagnostic — indexation O(n), snapshot de sécurité, écriture compressée sans doublon.</p>
     <div class="btn-row">
       <button class="btn btn-primary" id="btnManualSync" onclick="runManualProjectSync()">🔄 Mise à jour manuelle — Réintégrer les bases des 3 projets</button>
-      <button class="btn btn-success" onclick="exportFullBase()">📤 Exporter la base complète</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="if(this.files[0])importJSONFile(this.files[0])">
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="if(this.files[0]){importJSONFile(this.files[0]);this.value='';}">
       <button class="btn btn-warning" onclick="document.getElementById('importFile').click()">📥 Importer un JSON</button>
     </div>
     <div class="progress-bar"><div class="progress-fill" id="syncProgress"></div></div>
-    <div class="sync-log" id="syncLog">En attente — cliquez sur « Mise à jour manuelle ». La session admin est vérifiée automatiquement ; si elle a expiré, une simple confirmation du mot de passe relance la mise à jour.</div>
+    <div class="sync-log" id="syncLog">En attente — cliquez sur « Mise à jour manuelle ».</div>
   </section>
 
-  <!-- ═══ DIFFUSION & AUTO ═══ -->
+  <!-- ═══ DIFFUSION ═══ -->
   <section class="admin-section">
     <h3>📡 Diffusion aux tiers & MAJ automatique</h3>
     <div class="update-grid">
@@ -61,10 +102,9 @@
         <label class="check-line"><input type="checkbox" id="autoToggle" checked onchange="toggleAuto()"> Activer</label>
       </div>
       <div class="update-card">
-        <h4>🧹 Cache & base</h4>
-        <p>Purge à chaque lancement : active</p>
-        <button class="btn btn-warning" onclick="purgeNow()">🧹 Purger cache</button>
-        <button class="btn btn-danger" onclick="resetBase()">💣 Réinitialiser base</button>
+        <h4>💣 Réinitialisation</h4>
+        <p>Purge cache à chaque lancement : active</p>
+        <button class="btn btn-danger" onclick="resetBase()">💣 Réinitialiser la base</button>
       </div>
     </div>
   </section>
@@ -86,7 +126,7 @@
     </table>
   </section>
 
-  <!-- ═══ FOND D'ÉCRAN ═══ -->
+  <!-- ═══ FOND ═══ -->
   <section class="admin-section">
     <h3>🖼️ Gestion du fond d'écran (diffusé aux tiers)</h3>
     <div class="wp-option">
@@ -112,7 +152,7 @@
     <h3>➕ Enrichir la base</h3>
     <div class="update-grid">
       <div class="update-card">
-        <h4>Motorisation (corrélée marque/modèle/années)</h4>
+        <h4>Motorisation corrélée marque / modèle / années</h4>
         <input id="nBrand" placeholder="Marque" style="margin-bottom:6px">
         <input id="nModel" placeholder="Modèle" style="margin-bottom:6px">
         <div class="form-row">
@@ -153,11 +193,10 @@
 </main>
 </div>
 
-<!-- ═══ RE-AUTH ADMIN INLINE (débloque la MAJ sans quitter la page) ═══ -->
 <div id="reauthModal" class="modal hidden">
   <div class="modal-content">
     <h2>🔒 Confirmation administrateur</h2>
-    <p class="hint">Saisissez le mot de passe admin — la mise à jour repart automatiquement après validation.</p>
+    <p class="hint">Saisissez le mot de passe — l'action repart automatiquement après validation.</p>
     <div class="form-group">
       <label>Mot de passe admin</label>
       <input type="password" id="reauthPwd" value="" placeholder="" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -169,6 +208,7 @@
   </div>
 </div>
 
+<script src="storage.js"></script>
 <script src="data.js"></script>
 <script src="updater.js"></script>
 <script src="app.js"></script>
@@ -176,10 +216,14 @@
 "use strict";
 var pendingAdminAction=null;
 
+function slog(msg,warn){
+  var el=document.getElementById("storageLog");
+  if(el){el.textContent+=(warn?"⚠ ":"✓ ")+msg+"\n";el.scrollTop=el.scrollHeight;}
+}
 function updateSessionBadge(){
   var b=document.getElementById("sessionBadge");
-  if(isAdmin()){b.textContent="🟢 Session admin active";b.classList.add("badge-admin");}
-  else{b.textContent="🔴 Session verrouillée";b.classList.remove("badge-admin");}
+  if(isAdmin()){b.textContent="🟢 Session active";b.classList.add("badge-admin");}
+  else{b.textContent="🔴 Verrouillée";b.classList.remove("badge-admin");}
 }
 window.requestAdminReauth=function(cb){
   pendingAdminAction=cb||null;
@@ -188,20 +232,16 @@ window.requestAdminReauth=function(cb){
 };
 window.closeReauth=function(){
   document.getElementById("reauthModal").classList.add("hidden");
-  document.getElementById("reauthPwd").value="";
-  pendingAdminAction=null;
+  document.getElementById("reauthPwd").value="";pendingAdminAction=null;
 };
 window.confirmReauth=function(){
-  var f=document.getElementById("reauthPwd");var p=f.value;f.value="";
+  var f=document.getElementById("reauthPwd"),p=f.value;f.value="";
   if(p==="Kevin83600"){
     openAdminSession();
     document.getElementById("reauthModal").classList.add("hidden");
     updateSessionBadge();
-    var cb=pendingAdminAction;pendingAdminAction=null;
-    if(cb)cb();
-  }else{
-    f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);f.focus();
-  }
+    var cb=pendingAdminAction;pendingAdminAction=null;if(cb)cb();
+  }else{f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);f.focus();}
 };
 
 function refreshAdminUI(){
@@ -216,8 +256,99 @@ function refreshAdminUI(){
 }
 window.refreshAdminUI=refreshAdminUI;
 
+window.refreshStoragePanel=function(){
+  var s=KEVStore.stats(),F=KEVStore.fmtBytes;
+  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=v;};
+  set("stMode",s.mode==="idb"?"IndexedDB":"localStorage");
+  document.getElementById("stMode").className="chip "+(s.mode==="idb"?"chip-ok":"chip-warn");
+  set("stGz",s.gzip?(s.fmt==="gz"?"gzip actif":"gzip prêt"):"non supporté");
+  document.getElementById("stGz").className="chip "+(s.gzip?"chip-ok":"chip-warn");
+  set("stPersist",s.persistent?"accordée":"standard");
+  document.getElementById("stPersist").className="chip "+(s.persistent?"chip-ok":"");
+  set("stSaves",String(s.saves));
+  set("stLast",s.lastSave?new Date(s.lastSave).toLocaleTimeString("fr-FR"):"—");
+  set("stRaw",F(s.bytesRaw));set("stStored",F(s.bytesStored));
+  set("stRatio",s.ratio>0?"−"+s.ratio+"%":"—");
+  set("stFree",s.quota?F(Math.max(0,s.quota-s.usage)):"n/d");
+  var g=document.getElementById("stGauge");
+  g.style.width=Math.max(1.5,s.pct)+"%";
+  g.className="gauge-fill"+(s.pct>90?" danger":s.pct>70?" warn":"");
+  set("stPct",s.quota?s.pct.toFixed(s.pct<1?2:1)+"%":"—");
+  set("stQuota",s.quota?(F(s.usage)+" utilisés sur "+F(s.quota)+" disponibles"):"Quota non communiqué par le navigateur");
+  var bd=document.getElementById("stBreakdown");
+  bd.innerHTML=s.breakdown.map(function(r){
+    return '<div class="bd-row"><span class="bd-dot" style="background:'+r.color+'"></span>'+
+      '<span class="bd-lbl">'+r.label+'</span><b class="bd-n">'+r.count.toLocaleString("fr-FR")+'</b>'+
+      '<span class="bd-bar"><i style="width:'+Math.max(2,r.pct)+'%;background:'+r.color+'"></i></span>'+
+      '<span class="bd-b">'+F(r.bytes)+'</span></div>';
+  }).join("");
+  var al=document.getElementById("storageAlert");
+  if(s.mode!=="idb"){al.className="storage-alert";al.innerHTML="⚠ IndexedDB indisponible : repli localStorage (quota réduit). Exportez régulièrement la base ou autorisez le stockage du site dans les réglages Android.";}
+  else if(s.pct>90){al.className="storage-alert";al.innerHTML="⚠ Espace disque proche de la saturation ("+s.pct.toFixed(1)+"%). Lancez une compaction ou videz les caches.";}
+  else al.className="storage-alert hidden";
+};
+
+async function doCompact(){
+  var r=await window.runCompact();
+  if(r.ok){slog("Compaction : "+KEVStore.fmtBytes(r.before)+" → "+KEVStore.fmtBytes(r.after)+" (−"+KEVStore.fmtBytes(r.gained)+")");
+    slog("Doublons retirés : "+r.removed.engines+" motorisations · "+r.removed.faults+" fiches · "+r.removed.fields+" champs vides");
+    refreshAdminUI();}
+  else slog("Compaction impossible : "+r.error,true);
+}
+async function doAudit(){
+  var t=KEVUI.toast("Audit d'intégrité en cours…","load",null,0);
+  var r=await KEVStore.audit();t.close();
+  if(r.ok){
+    window.getAppData().brands=r.data.brands;
+    slog("Audit terminé :");r.report.fixed.forEach(function(f){slog("  "+f);});
+    refreshAdminUI();refreshStoragePanel();
+    KEVUI.toast("Audit terminé — base vérifiée et corrigée ✔","ok",null,6000);
+  }else KEVUI.toast("Audit impossible : "+r.error,"error");
+}
+async function doSnapshot(){
+  var r=await KEVStore.makeSnapshot();
+  if(r.ok){slog("Snapshot créé : "+KEVStore.fmtBytes(r.meta.bytes)+" · "+r.meta.counts.engines+" motorisations");KEVUI.toast("Snapshot de sécurité créé ✔","ok");}
+  else KEVUI.toast(r.error,"warn");
+}
+async function doRestore(){
+  var info=await KEVStore.snapshotInfo();
+  if(!info){KEVUI.toast("Aucun snapshot disponible","warn");return;}
+  if(!confirm("Restaurer le snapshot du "+new Date(info.date).toLocaleString("fr-FR")+" ?\n"+info.counts.engines+" motorisations · "+info.counts.faults+" fiches"))return;
+  var r=await KEVStore.restoreSnapshot();
+  if(r.ok){slog("Snapshot restauré : "+r.counts.engines+" motorisations · "+r.counts.faults+" fiches");
+    refreshAdminUI();refreshStoragePanel();KEVUI.toast("Base restaurée ✔","ok");}
+  else KEVUI.toast("Restauration impossible : "+r.error,"error");
+}
+async function doPersist(){
+  var ok=await KEVStore.requestPersist();
+  refreshStoragePanel();
+  slog(ok?"Stockage persistant accordé — la base ne sera jamais évincée.":"Persistance refusée par le navigateur (stockage standard).",!ok);
+  KEVUI.toast(ok?"Stockage persistant accordé ✔":"Persistance non accordée",ok?"ok":"warn");
+}
+async function doWriteTest(){
+  var t=KEVUI.toast("Test d'écriture 2 Mo…","load",null,0);
+  var r=await KEVStore.writeTest(2);t.close();
+  if(r.ok){slog("Test écriture 2 Mo ✔ "+r.ms+" ms ("+r.debit+" Mo/s) — capacité disque confirmée");KEVUI.toast("Écriture disque opérationnelle ✔","ok");}
+  else{slog("Test écriture échoué : "+r.error,true);KEVUI.toast("Test échoué : "+r.error,"error");}
+  refreshStoragePanel();
+}
+async function doWipeCaches(){
+  if(!confirm("Vider tous les caches applicatifs ? La base est conservée."))return;
+  if("caches"in window){var ns=await caches.keys();await Promise.all(ns.map(function(n){return caches.delete(n);}));}
+  KEVUI.toast("Caches vidés — rechargement","ok",null,1500);
+  setTimeout(function(){location.reload();},900);
+}
+async function resetBase(){
+  if(!confirm("⚠️ Réinitialiser toute la base stockée ?"))return;
+  if(!confirm("DERNIÈRE confirmation — imports et snapshots perdus."))return;
+  await KEVStore.wipe();
+  try{localStorage.removeItem("kevf_palier");localStorage.removeItem("kevf_last_update");}catch(e){}
+  KEVUI.toast("Base réinitialisée — rechargement","ok",null,1500);
+  setTimeout(function(){location.reload();},900);
+}
+
 function renderTiers(filter){
-  var tiers=getTiers();var tb=document.getElementById("tierBody");
+  var tiers=getTiers(),tb=document.getElementById("tierBody");
   var list=filter==="all"?tiers:tiers.filter(function(t){return t.status===filter;});
   if(!list.length){tb.innerHTML='<tr><td colspan="4" class="empty">Aucun tiers dans cette catégorie</td></tr>';return;}
   var ic={pending:"⏳",approved:"✅",refused:"❌",revoked:"🚫"};
@@ -230,55 +361,52 @@ function renderTiers(filter){
   }).join("");
 }
 function setTier(name,status){
-  var tiers=getTiers();var t=tiers.find(function(x){return x.name===name;});
-  if(t){t.status=status;saveTiers(tiers);renderTiers("all");}
+  var tiers=getTiers(),t=tiers.find(function(x){return x.name===name;});
+  if(t){t.status=status;saveTiers(tiers);renderTiers("all");KEVUI.toast(name+" → "+status,"ok",null,2400);}
 }
 function revokeAll(){
   if(!confirm("Révoquer TOUS les accès tiers autorisés ?"))return;
-  saveTiers(getTiers().map(function(t){return t.status==="approved"?Object.assign({},t,{status:"revoked"}):t;}));renderTiers("all");
+  saveTiers(getTiers().map(function(t){return t.status==="approved"?Object.assign({},t,{status:"revoked"}):t;}));
+  renderTiers("all");KEVUI.toast("Tous les accès tiers révoqués","warn");
 }
 function broadcastUpdate(){
   var n=getTiers().filter(function(t){return t.status==="approved";}).length;
-  if(!n){alert("Aucun tiers autorisé.");return;}
+  if(!n){KEVUI.toast("Aucun tiers autorisé.","warn");return;}
   localStorage.setItem("kevf_broadcast",Date.now().toString());
   localStorage.setItem("kevf_broadcast_palier",localStorage.getItem("kevf_palier")||"0");
-  alert("📡 Diffusion envoyée à "+n+" tiers.\nMise à jour automatique à leur prochaine connexion.");refreshAdminUI();
+  refreshAdminUI();KEVUI.toast("📡 Diffusion envoyée à "+n+" tiers","ok",null,5000);
 }
 function toggleAuto(){localStorage.setItem("kevf_auto_update",String(document.getElementById("autoToggle").checked));}
-function purgeNow(){
-  if(!confirm("Purger tous les caches ?"))return;
-  if("caches"in window)caches.keys().then(function(ns){return Promise.all(ns.map(function(n){return caches.delete(n);}));}).then(function(){location.reload();});
-  else location.reload();
-}
-function resetBase(){
-  if(!confirm("⚠️ Réinitialiser toute la base ?"))return;
-  if(!confirm("DERNIÈRE confirmation — données importées perdues."))return;
-  localStorage.removeItem("kevf_data");location.reload();
-}
 function setEcg(v){localStorage.setItem("kevf_ecg_color",v);location.reload();}
 function uploadWP(file){
   if(!file)return;
-  if(file.size>2.5*1024*1024){alert("Image trop lourde (max 2,5 Mo)");return;}
+  if(file.size>2.5*1024*1024){KEVUI.toast("Image trop lourde (max 2,5 Mo)","warn");return;}
   var r=new FileReader();
-  r.onload=function(e){localStorage.setItem("kevf_wallpaper",e.target.result);
+  r.onload=function(e){
+    try{localStorage.setItem("kevf_wallpaper",e.target.result);}catch(x){KEVUI.toast("Image trop lourde pour le stockage local","error");return;}
     document.body.style.setProperty("--wallpaper-url","url("+e.target.result+")");
-    document.body.classList.add("custom-wallpaper");alert("Fond appliqué et diffusé aux tiers ✔");};
+    document.body.classList.add("custom-wallpaper");KEVUI.toast("Fond appliqué et diffusé aux tiers ✔","ok");};
   r.readAsDataURL(file);
 }
-function removeWP(){localStorage.removeItem("kevf_wallpaper");document.body.classList.remove("custom-wallpaper");}
-function addEngine(){
+function removeWP(){localStorage.removeItem("kevf_wallpaper");document.body.classList.remove("custom-wallpaper");KEVUI.toast("Fond personnalisé retiré","info");}
+
+async function addEngine(){
   var v=function(id){return document.getElementById(id).value.trim();};
   var brand=v("nBrand"),model=v("nModel"),y1=+v("nY1"),y2=+v("nY2"),power=+v("nCh");
-  if(!brand||!model||!y1||!y2||!power){alert("Marque, modèle, années et puissance requis");return;}
+  if(!brand||!model||!y1||!y2||!power){KEVUI.toast("Marque, modèle, années et puissance requis","warn");return;}
   var d=getAppData();
   if(!d.brands.find(function(b){return b.name===brand;}))d.brands.push({name:brand,origin:"EU"});
   if(!d.models.find(function(m){return m.brand===brand&&m.name===model;}))d.models.push({brand:brand,name:model});
-  d.engines.push({id:d.engines.length,brand:brand,model:model,y1:y1,y2:y2,displacement:v("nDisp"),capacity:+v("nCc")||0,power:power,kw:Math.round(power*0.7355),code:v("nCode"),energy:v("nEnergy")});
-  saveAppData(d);incrementPalier();refreshAdminUI();alert("Motorisation ajoutée ✔");
+  d.engines.push({id:d.engines.length,brand:brand,model:model,y1:Math.min(y1,y2),y2:Math.max(y1,y2),
+    displacement:v("nDisp"),capacity:+v("nCc")||0,power:power,kw:Math.round(power*0.7355),code:v("nCode"),energy:v("nEnergy")});
+  var r=await saveAppData(d,{});
+  incrementPalier();refreshAdminUI();
+  KEVUI.toast(r.ok?"Motorisation ajoutée et écrite ✔":"Ajoutée en mémoire — écriture disque impossible",r.ok?"ok":"error");
+  ["nBrand","nModel","nY1","nY2","nDisp","nCc","nCh","nCode"].forEach(function(id){document.getElementById(id).value="";});
 }
-function addFault(){
+async function addFault(){
   var v=function(id){return document.getElementById(id).value.trim();};
-  if(!v("fTitle")){alert("Titre requis");return;}
+  if(!v("fTitle")){KEVUI.toast("Titre requis","warn");return;}
   var d=getAppData();
   d.faults.push({id:"man-"+Date.now(),title:v("fTitle"),type:v("fType"),severity:v("fSev"),
     yearStart:+v("fY1")||2005,yearEnd:+v("fY2")||2027,
@@ -286,18 +414,25 @@ function addFault(){
     engineCodes:v("fCodes")?v("fCodes").split(",").map(function(s){return s.trim();}):[],models:[],
     symptoms:v("fSym"),causes:[],steps:v("fSteps")?v("fSteps").split("\n"):[],
     dtcs:v("fDtc")?v("fDtc").split(",").map(function(s){return s.trim().toUpperCase();}):[],
-    organs:[],sources:v("fSrc")?[v("fSrc")]:[],interval:"",domains:[]});
-  saveAppData(d);incrementPalier();refreshAdminUI();alert("Fiche enregistrée ✔");
+    organs:[],sources:v("fSrc")?[v("fSrc")]:[],interval:""});
+  var r=await saveAppData(d,{});
+  incrementPalier();refreshAdminUI();
+  KEVUI.toast(r.ok?"Fiche enregistrée ✔":"Fiche en mémoire — écriture disque impossible",r.ok?"ok":"error");
   ["fTitle","fSym","fSteps","fDtc","fSrc","fBrands","fCodes"].forEach(function(id){document.getElementById(id).value="";});
 }
 
-/* ═══ BOOT ADMIN : jamais de redirection bloquante ═══ */
+/* ═══ BOOT ═══ */
 refreshAdminUI();renderTiers("all");updateSessionBadge();
 document.getElementById("ecgSelect").value=localStorage.getItem("kevf_ecg_color")||"water";
 document.getElementById("autoToggle").checked=localStorage.getItem("kevf_auto_update")!=="false";
-if(!isAdmin()){
-  requestAdminReauth(function(){refreshAdminUI();renderTiers("all");});
-}
+window.KEV_READY.then(function(){
+  refreshAdminUI();refreshStoragePanel();
+  var s=KEVStore.stats();
+  slog("Moteur : "+(s.mode==="idb"?"IndexedDB binaire":"localStorage")+" · compression "+(s.gzip?"gzip disponible":"indisponible"));
+  slog("Base : "+KEVStore.fmtBytes(s.bytesRaw)+" brute → "+KEVStore.fmtBytes(s.bytesStored)+" écrite"+(s.ratio>0?" (−"+s.ratio+"%)":""));
+  if(s.migrated)slog("Migration automatique depuis localStorage effectuée ✔");
+  if(!isAdmin())requestAdminReauth(function(){refreshAdminUI();refreshStoragePanel();});
+});
 </script>
 </body>
 </html>
