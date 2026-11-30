@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0a1628">
-<title>KEV FUSION 2026 - Console Admin</title>
+<title>KEV FUSION 2026 ULTIMATE</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -12,240 +12,186 @@
 <div class="sea-bg" aria-hidden="true"></div>
 <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
-<div class="screen">
-<header class="app-header">
-  <div class="header-left"><span class="logo-mini">⚙️</span><h2>Console Admin</h2></div>
-  <div class="header-right">
-    <span id="sessionBadge" class="badge badge-admin">🟢 Session active</span>
-    <button class="btn btn-sm btn-ghost" onclick="location.href='index.html'">← Diagnostic</button>
-    <button class="btn btn-sm btn-danger" onclick="logout()">🚪</button>
+<!-- ══════════ ÉCRAN CONNEXION ══════════ -->
+<div id="loginScreen" class="screen">
+  <div class="login-container">
+    <div class="login-logo">
+      <div class="logo-icon">⚡</div>
+      <h1>KEV FUSION 2026</h1>
+      <p class="subtitle">Diagnostic Expert · 2005 → 2027 · Toutes origines</p>
+    </div>
+
+    <!-- ACCÈS TIERS (LECTURE SEULE) -->
+    <div class="login-card tier-only">
+      <h3>🔑 Accès Tiers — Consultation</h3>
+      <p class="hint">Identifiez-vous pour accéder aux diagnostics.<br>Mise à jour automatique si disponible.</p>
+      <div class="form-group">
+        <label>Votre prénom / identifiant</label>
+        <input type="text" id="tierName" value="" placeholder="ex: Jean-Marc" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="form-group">
+        <label>Mot de passe Tiers</label>
+        <input type="password" id="tierPassword" value="" placeholder="••••••••" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="loginTier()">Se connecter (Tiers)</button>
+      <p id="tierStatus" class="status"></p>
+    </div>
+
+    <!-- ESPACE ADMIN -->
+    <button class="btn btn-ghost" onclick="showAdminLogin()">🔐 Espace Administrateur (Console complète)</button>
+    <p class="login-foot">Base embarquée hors ligne · Aucune donnée envoyée sur un serveur externe</p>
   </div>
-</header>
-
-<main class="admin-main">
-  <div class="dashboard-stats">
-    <div class="stat-card stat-green"><span class="stat-number" id="aBrands">—</span><span class="stat-label">Marques</span></div>
-    <div class="stat-card stat-blue"><span class="stat-number" id="aModels">—</span><span class="stat-label">Modèles</span></div>
-    <div class="stat-card stat-orange"><span class="stat-number" id="aEngines">—</span><span class="stat-label">Motorisations</span></div>
-    <div class="stat-card stat-red"><span class="stat-number" id="aFaults">—</span><span class="stat-label">Fiches</span></div>
-  </div>
-
-  <!-- ═══ AUTO-VERIFICATION DE CORRELATION ═══ -->
-  <section class="admin-section">
-    <h3>🩻 Auto-vérification de corrélation & attribution des pannes</h3>
-    <p class="hint">Chaque fiche est confrontée au catalogue : le code moteur appartient-il à la marque déclarée ? la plage d'années recouvre-t-elle la production ? Modèle et marque déclarés existent-ils ?</p>
-    <div class="storage-grid">
-      <div class="storage-card">
-        <label>Score d'intégrité</label>
-        <div class="gauge"><div class="gauge-fill" id="corrGauge"></div><span class="gauge-txt" id="corrScore">—</span></div>
-        <p class="hint" id="corrSummary">En attente d'audit.</p>
-      </div>
-      <div class="storage-card">
-        <label>Anomalies par type</label>
-        <div id="corrTypes" class="breakdown"></div>
-      </div>
-      <div class="storage-card">
-        <label>Corrections disponibles</label>
-        <div id="corrFixes" class="breakdown"></div>
-        <button class="btn btn-sm btn-success" id="btnFix" style="margin-top:10px" onclick="applyAutoFix()">✔ Corriger automatiquement</button>
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnAudit" onclick="runAudit()">🩻 Lancer l'audit de corrélation</button>
-    </div>
-    <div class="sync-log" id="auditLog">En attente — l'audit compare les fiches au catalogue (marques, modèles, codes, années).</div>
-  </section>
-
-  <!-- ═══ LACUNES 2021-2027 ═══ -->
-  <section class="admin-section">
-    <h3>🕳️ Lacunes catalogue 2021 → 2027</h3>
-    <p class="hint">Modèles en production dont certaines années n'ont aucune motorisation, codes moteurs cités par les fiches mais absents du catalogue, modèles inconnus.</p>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnGaps" onclick="renderGaps()">🔍 Détecter les lacunes</button>
-      <button class="btn btn-warning" id="btnGapFill" onclick="runGapFill()">⛏️ Combler depuis les 3 projets (2021+)</button>
-    </div>
-    <table class="admin-table">
-      <thead><tr><th>Type</th><th>Marque / Modèle / Code</th><th>Détail</th><th>Action</th></tr></thead>
-      <tbody id="gapBody"><tr><td colspan="4" class="empty">En attente de détection</td></tr></tbody>
-    </table>
-  </section>
-
-  <!-- ═══ STOCKAGE ═══ -->
-  <section class="admin-section" id="storageSection">
-    <h3>💾 Stockage & intégrité de la base</h3>
-    <div id="storageAlert" class="storage-alert hidden"></div>
-    <div class="storage-grid">
-      <div class="storage-card">
-        <label>Moteur & régime</label>
-        <div class="kv-row"><span>Moteur</span><b id="stMode" class="chip">—</b></div>
-        <div class="kv-row"><span>Compression</span><b id="stGz" class="chip">—</b></div>
-        <div class="kv-row"><span>Persistance</span><b id="stPersist" class="chip">—</b></div>
-        <div class="kv-row"><span>Écritures</span><b id="stSaves" class="chip">—</b></div>
-        <div class="kv-row"><span>Dernière</span><b id="stLast" class="chip">—</b></div>
-      </div>
-      <div class="storage-card">
-        <label>Occupation du stockage</label>
-        <div class="gauge"><div class="gauge-fill" id="stGauge"></div><span class="gauge-txt" id="stPct">—</span></div>
-        <p class="hint" id="stQuota">—</p>
-        <div class="mini-stats">
-          <div><b id="stRaw">—</b><span>Base brute</span></div>
-          <div><b id="stStored">—</b><span>Sur disque</span></div>
-          <div><b id="stRatio">—</b><span>Gain compression</span></div>
-          <div><b id="stFree">—</b><span>Espace libre</span></div>
-        </div>
-      </div>
-      <div class="storage-card">
-        <label>Répartition de la base</label>
-        <div id="stBreakdown" class="breakdown"></div>
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="btn btn-sm btn-primary" onclick="doCompact()">🧮 Optimiser & compacter</button>
-      <button class="btn btn-sm btn-ghost" onclick="doSnapshot()">📸 Snapshot</button>
-      <button class="btn btn-sm btn-warning" onclick="doRestore()">↩️ Restaurer snapshot</button>
-      <button class="btn btn-sm btn-ghost" onclick="doPersist()">🛡️ Stockage persistant</button>
-      <button class="btn btn-sm btn-ghost" onclick="doWriteTest()">🧪 Tester l'écriture</button>
-      <button class="btn btn-sm btn-success" onclick="exportFullBase()">📤 Exporter</button>
-      <button class="btn btn-sm btn-danger" onclick="doWipeCaches()">🗑️ Vider les caches</button>
-    </div>
-    <div class="sync-log" id="storageLog">Moteur IndexedDB binaire + compression gzip.</div>
-  </section>
-
-  <!-- ═══ MAJ MANUELLE ═══ -->
-  <section class="admin-section">
-    <h3>🔄 MISE À JOUR MANUELLE — Réintégration massive des bases projets</h3>
-    <p class="hint">Fusionne les bases actualisées des 3 projets, puis rapporte automatiquement les lacunes 2021-2027 restantes.</p>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnManualSync" onclick="safeRunSync()">🔄 Mise à jour manuelle — Réintégrer les bases des 3 projets</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="safeImportFile(this.files[0],this)">
-      <button class="btn btn-warning" onclick="document.getElementById('importFile').click()">📥 Importer un JSON</button>
-    </div>
-    <div class="progress-bar"><div class="progress-fill" id="syncProgress"></div></div>
-    <div class="sync-log" id="syncLog">En attente — cliquez sur « Mise à jour manuelle ».</div>
-  </section>
-
-  <!-- ═══ DIFFUSION ═══ -->
-  <section class="admin-section">
-    <h3>📡 Diffusion aux tiers & MAJ automatique</h3>
-    <div class="update-grid">
-      <div class="update-card">
-        <h4>📡 Diffuser la mise à jour</h4>
-        <p>Palier actuel : <strong id="aPalier">0</strong></p>
-        <p>Dernière diffusion : <span id="aBroadcast">—</span></p>
-        <button class="btn btn-warning" onclick="broadcastUpdate()">📡 Diffuser maintenant</button>
-      </div>
-      <div class="update-card">
-        <h4>⏰ MAJ auto tous les 30 jours</h4>
-        <p>Prochaine : <span id="aNext">—</span></p>
-        <label class="check-line"><input type="checkbox" id="autoToggle" checked onchange="toggleAuto()"> Activer</label>
-      </div>
-      <div class="update-card">
-        <h4>💣 Réinitialisation</h4>
-        <p>Purge cache à chaque lancement : active</p>
-        <button class="btn btn-danger" onclick="resetBase()">💣 Réinitialiser la base</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══ TIERS ═══ -->
-  <section class="admin-section">
-    <h3>👥 Gestionnaire des accès tiers</h3>
-    <div class="btn-row">
-      <button class="btn btn-sm btn-ghost" onclick="renderTiers('all')">Tous</button>
-      <button class="btn btn-sm btn-warning" onclick="renderTiers('pending')">⏳ En attente</button>
-      <button class="btn btn-sm btn-success" onclick="renderTiers('approved')">✅ Autorisés</button>
-      <button class="btn btn-sm btn-danger" onclick="renderTiers('refused')">❌ Refusés</button>
-      <button class="btn btn-sm btn-ghost" onclick="renderTiers('revoked')">🚫 Révoqués</button>
-      <button class="btn btn-sm btn-danger" onclick="revokeAll()">🚫 Tout révoquer</button>
-    </div>
-    <table class="admin-table">
-      <thead><tr><th>Prénom</th><th>Demande</th><th>Statut</th><th>Actions</th></tr></thead>
-      <tbody id="tierBody"><tr><td colspan="4" class="empty">Aucun tiers</td></tr></tbody>
-    </table>
-  </section>
-
-  <!-- ═══ FOND ═══ -->
-  <section class="admin-section">
-    <h3>🖼️ Gestion du fond d'écran (diffusé aux tiers)</h3>
-    <div class="wp-option">
-      <label>💓 Couleur ECG animé (permanent)</label>
-      <select id="ecgSelect" onchange="setEcg(this.value)">
-        <option value="water">🌊 Eau / Mer (défaut)</option>
-        <option value="rainbow">🌈 Arc-en-ciel dynamique</option>
-        <option value="green">💚 Vert médical</option>
-        <option value="red">❤️ Rouge cardiaque</option>
-        <option value="blue">💙 Bleu océan</option>
-      </select>
-    </div>
-    <div class="wp-option">
-      <label>🖼️ Image de fond personnalisée</label>
-      <input type="file" id="wpFile" accept="image/*" style="display:none" onchange="uploadWP(this.files[0])">
-      <button class="btn btn-sm btn-primary" onclick="document.getElementById('wpFile').click()">📤 Charger une image</button>
-      <button class="btn btn-sm btn-danger" onclick="removeWP()">❌ Supprimer</button>
-    </div>
-  </section>
-
-  <!-- ═══ ENRICHIR ═══ -->
-  <section class="admin-section">
-    <h3>➕ Enrichir la base</h3>
-    <div class="update-grid">
-      <div class="update-card">
-        <h4>Motorisation corrélée marque / modèle / années</h4>
-        <input id="nBrand" placeholder="Marque" style="margin-bottom:6px">
-        <input id="nModel" placeholder="Modèle" style="margin-bottom:6px">
-        <div class="form-row">
-          <input id="nY1" type="number" placeholder="2021" min="2005" max="2027">
-          <input id="nY2" type="number" placeholder="2027" min="2005" max="2027">
-        </div>
-        <input id="nDisp" placeholder="1.6 HDi" style="margin:6px 0">
-        <div class="form-row">
-          <input id="nCc" type="number" placeholder="1560 (cm³/kWh)">
-          <input id="nCh" type="number" placeholder="110 (ch)">
-        </div>
-        <div class="form-row" style="margin-top:6px">
-          <input id="nCode" placeholder="DV6">
-          <select id="nEnergy"><option>Essence</option><option>Diesel</option><option>Hybride</option><option>PHEV</option><option>Électrique</option><option>GPL</option></select>
-        </div>
-        <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addEngine()">+ Ajouter motorisation</button>
-      </div>
-      <div class="update-card">
-        <h4>Fiche panne / rappel / TSB</h4>
-        <input id="fTitle" placeholder="Titre" style="margin-bottom:6px">
-        <div class="form-row">
-          <select id="fType"><option value="known">Panne connue</option><option value="recall">Rappel</option><option value="campaign">Campagne</option><option value="tsb">TSB / Bulletin</option></select>
-          <select id="fSev"><option value="critical">Critique</option><option value="high">Élevé</option><option value="medium">Moyen</option><option value="info">Info</option></select>
-        </div>
-        <div class="form-row" style="margin-top:6px">
-          <input id="fY1" type="number" placeholder="2005"><input id="fY2" type="number" placeholder="2027">
-        </div>
-        <input id="fBrands" placeholder="Marques (virgules, vide = toutes)" style="margin:6px 0">
-        <input id="fCodes" placeholder="Codes moteur (virgules, vide = tous)" style="margin-bottom:6px">
-        <textarea id="fSym" placeholder="Symptômes" rows="2" style="margin-bottom:6px"></textarea>
-        <textarea id="fSteps" placeholder="Protocole — une étape par ligne" rows="3" style="margin-bottom:6px"></textarea>
-        <input id="fDtc" placeholder="DTC (virgules)" style="margin-bottom:6px">
-        <input id="fSrc" placeholder="Source officielle" style="margin-bottom:6px">
-        <button class="btn btn-primary btn-sm" onclick="addFault()">+ Enregistrer fiche</button>
-      </div>
-    </div>
-  </section>
-</main>
 </div>
 
-<div id="reauthModal" class="modal hidden">
+<!-- ══════════ MODAL ADMIN ══════════ -->
+<div id="adminLoginModal" class="modal hidden">
   <div class="modal-content">
-    <h2>🔒 Confirmation administrateur</h2>
-    <p class="hint">Saisissez le mot de passe — l'action repart automatiquement après validation.</p>
+    <h2>🔒 Connexion Administrateur</h2>
+    <p class="hint">Mot de passe obligatoire à CHAQUE lancement</p>
     <div class="form-group">
       <label>Mot de passe admin</label>
-      <input type="password" id="reauthPwd" value="" placeholder="" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input type="password" id="adminPassword" value="" placeholder="" autocomplete="new-password" autocapitalize="off" spellcheck="false">
     </div>
     <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeReauth()">Annuler</button>
-      <button class="btn btn-danger" onclick="confirmReauth()">Valider et lancer</button>
+      <button class="btn btn-ghost" onclick="hideAdminLogin()">Annuler</button>
+      <button class="btn btn-danger" onclick="loginAdmin()">Accéder à la Console</button>
     </div>
   </div>
 </div>
 
+<!-- ══════════ APPLICATION PRINCIPALE ══════════ -->
+<div id="mainApp" class="screen hidden">
+  <header class="app-header">
+    <div class="header-left"><span class="logo-mini">⚡</span><h2>KEV FUSION 2026</h2></div>
+    <div class="header-right">
+      <span id="netBadge" class="badge badge-net">📶</span>
+      <span id="userBadge" class="badge"></span>
+      <!-- BOUTONS VISIBLES UNIQUEMENT SI ADMIN -->
+      <button id="adminBtn" class="btn btn-sm btn-icon hidden" onclick="location.href='admin.html'" title="Console Admin">⚙️</button>
+      <button class="btn btn-sm btn-icon" onclick="logout()" title="Déconnexion">🚪</button>
+    </div>
+  </header>
+
+  <div class="dashboard-stats">
+    <div class="stat-card"><span class="stat-number" id="statBrands">—</span><span class="stat-label">Marques</span></div>
+    <div class="stat-card"><span class="stat-number" id="statModels">—</span><span class="stat-label">Modèles</span></div>
+    <div class="stat-card"><span class="stat-number" id="statEngines">—</span><span class="stat-label">Motorisations</span></div>
+    <div class="stat-card"><span class="stat-number" id="statFaults">—</span><span class="stat-label">Fiches</span></div>
+  </div>
+
+  <div class="cache-indicator"><span class="pulse"></span><span id="cacheMsg">Cache purgé · Session fraîche</span></div>
+
+  <!-- Sélection véhicule -->
+  <section class="section-card">
+    <h3>🚗 Sélection véhicule — corrélation stricte</h3>
+    <div class="form-row">
+      <div class="form-group"><label>1 · Marque</label>
+        <select id="selectBrand" onchange="onBrandChange()"><option value="">Choisir…</option></select></div>
+      <div class="form-group"><label>2 · Modèle</label>
+        <select id="selectModel" onchange="onModelChange()" disabled><option value="">Choisir d'abord une marque</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>3 · Année de production</label>
+        <select id="selectYear" onchange="onYearChange()" disabled><option value="">Choisir d'abord un modèle</option></select></div>
+      <div class="form-group"><label>4 · Motorisation · Puissance exacte</label>
+        <select id="selectEngine" onchange="onEngineChange()" disabled><option value="">Choisir d'abord une année</option></select></div>
+    </div>
+    <div id="vehicleInfo" class="vehicle-info hidden"></div>
+    <button class="btn btn-primary btn-full" id="btnDiag" onclick="launchDiagnosis()" disabled>🔬 Diagnostic corrélé complet</button>
+  </section>
+
+  <!-- Recherche massive -->
+  <section class="section-card">
+    <h3>🔎 Recherche massive — 2005 → 2027 · Monde entier</h3>
+    <div class="form-group"><label>Symptôme · DTC · organe · mot-clé (sans accent)</label>
+      <input type="text" id="searchText" placeholder="courroie, adblue, chaine, P0016, turbo…" autocomplete="off"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Origine</label>
+        <select id="filterOrigin">
+          <option value="">🌍 Toutes</option><option value="FR">🇫🇷 Françaises</option>
+          <option value="EU">🇪🇺 Européennes</option><option value="AS">🌏 Asiatiques</option>
+          <option value="CN">🇨🇳 Chinoises</option><option value="US">🇺🇸 Américaines</option>
+        </select></div>
+      <div class="form-group"><label>Nature</label>
+        <select id="filterNature">
+          <option value="">Toutes</option><option value="known">Pannes connues</option>
+          <option value="recall">Rappels</option><option value="campaign">Campagnes</option>
+          <option value="tsb">TSB / Bulletins</option>
+        </select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Sévérité</label>
+        <select id="filterSeverity"><option value="">Toutes</option><option value="critical">Critique</option><option value="high">Élevé</option><option value="medium">Moyen</option><option value="info">Info</option></select></div>
+      <div class="form-group"><label>Domaine</label><select id="filterDomain"><option value="">Tous les domaines</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Année min</label><select id="filterYearFrom"></select></div>
+      <div class="form-group"><label>Année max</label><select id="filterYearTo"></select></div>
+    </div>
+    <label class="check-line"><input type="checkbox" id="filterCorrelated"> Restreindre au véhicule sélectionné (corrélation stricte)</label>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="launchMassiveSearch()">🔬 Lancer la recherche massive</button>
+      <button class="btn btn-ghost" onclick="resetFilters()">↺ Réinitialiser filtres</button>
+    </div>
+    <div id="massiveResults"></div>
+  </section>
+
+  <!-- Résultats diagnostic -->
+  <section class="section-card hidden" id="resultsSection">
+    <h3>📋 Diagnostic corrélé</h3>
+    <div class="btn-row">
+      <button class="btn btn-sm btn-ghost" onclick="copyResults()">📋 Copier</button>
+      <button class="btn btn-sm btn-ghost" onclick="printReport()">🖨️ Rapport PDF</button>
+    </div>
+    <div id="resultsContent"></div>
+  </section>
+
+  <!-- DTC libre -->
+  <section class="section-card">
+    <h3>🔧 Recherche DTC libre</h3>
+    <div class="form-row">
+      <div class="form-group"><input type="text" id="dtcInput" placeholder="P0016, P0AA6, C1365…" autocomplete="off"></div>
+      <button class="btn btn-primary" onclick="searchDTC()">Décoder</button>
+    </div>
+    <div id="dtcResults"></div>
+  </section>
+
+  <!-- Entretien -->
+  <section class="section-card hidden" id="maintenanceSection">
+    <h3>🧰 Plan d'entretien corrélé</h3>
+    <div id="maintenanceContent"></div>
+  </section>
+
+  <!-- Historique -->
+  <section class="section-card">
+    <h3>🕘 Historique des diagnostics</h3>
+    <div id="historyList" class="history-list"></div>
+  </section>
+
+  <!-- Sources -->
+  <section class="section-card">
+    <h3>🛡️ Sources officielles — vérification VIN obligatoire</h3>
+    <div class="sources-row">
+      <a href="https://rappel.conso.gouv.fr" target="_blank" rel="noopener">🇫🇷 Rappel Conso</a>
+      <a href="https://ec.europa.eu/safety-gate-alerts" target="_blank" rel="noopener">🇪🇺 Safety Gate</a>
+      <a href="https://www.nhtsa.gov/recalls" target="_blank" rel="noopener">🇺🇸 NHTSA</a>
+      <a href="https://www.kba.de" target="_blank" rel="noopener">🇩🇪 KBA</a>
+      <a href="https://www.check-vehicle-recalls.service.gov.uk" target="_blank" rel="noopener">🇬🇧 DVSA</a>
+      <a href="https://www.obd-codes.com" target="_blank" rel="noopener">🔧 OBD-Codes</a>
+    </div>
+    <p class="hint">Toute campagne doit être confirmée au VIN avant intervention.</p>
+  </section>
+
+  <footer class="app-footer">
+    <p>Dernière MAJ : <span id="lastSync">—</span> · Palier <span id="palierBadge">0</span></p>
+    <p id="storageLine">💾 Stockage —</p>
+    <p>KEV FUSION 2026 ULTIMATE v2.8 · Mode Tiers sécurisé · Diffusion Admin Auto</p>
+  </footer>
+</div>
+
+<div id="kevToastHost" class="toast-host"></div>
+
+<!-- ═══ ORDRE CRITIQUE DES SCRIPTS ═══ -->
 <script src="boot-guard.js"></script>
 <script src="storage.js"></script>
 <script src="data.js"></script>
@@ -254,331 +200,5 @@
 <script src="updater.js"></script>
 <script src="gapfiller.js"></script>
 <script src="app.js"></script>
-<script>
-"use strict";
-var pendingAdminAction=null,lastAudit=null;
-
-function slog(msg,warn){
-  var el=document.getElementById("storageLog");
-  if(el){el.textContent+=(warn?"! ":"+ ")+msg+"\n";el.scrollTop=el.scrollHeight;}
-}
-function alog(msg,warn){
-  var el=document.getElementById("auditLog");
-  if(el){el.textContent+=(warn?"! ":"+ ")+msg+"\n";el.scrollTop=el.scrollHeight;}
-}
-function updateSessionBadge(){
-  var b=document.getElementById("sessionBadge");
-  if(window.isAdmin&&isAdmin()){b.textContent="🟢 Session active";b.classList.add("badge-admin");}
-  else{b.textContent="🔴 Verrouillée";b.classList.remove("badge-admin");}
-}
-window.requestAdminReauth=function(cb){
-  pendingAdminAction=cb||null;
-  document.getElementById("reauthModal").classList.remove("hidden");
-  var f=document.getElementById("reauthPwd");f.value="";setTimeout(function(){f.focus();},60);
-};
-window.closeReauth=function(){
-  document.getElementById("reauthModal").classList.add("hidden");
-  document.getElementById("reauthPwd").value="";pendingAdminAction=null;
-};
-window.confirmReauth=function(){
-  var f=document.getElementById("reauthPwd"),p=f.value;f.value="";
-  if(p==="Kevin83600"){
-    openAdminSession();
-    document.getElementById("reauthModal").classList.add("hidden");
-    updateSessionBadge();
-    var cb=pendingAdminAction;pendingAdminAction=null;if(cb)cb();
-  }else{f.classList.add("shake");setTimeout(function(){f.classList.remove("shake");},400);f.focus();}
-};
-
-function refreshAdminUI(){
-  if(!window.getAppData)return;
-  var d=getAppData();
-  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
-  set("aBrands",d.brands.length);set("aModels",d.models.length);set("aEngines",d.engines.length);set("aFaults",d.faults.length);
-  document.getElementById("aPalier").textContent=localStorage.getItem("kevf_palier")||"0";
-  var b=localStorage.getItem("kevf_broadcast");
-  document.getElementById("aBroadcast").textContent=b?new Date(+b).toLocaleString("fr-FR"):"Jamais";
-  var n=+localStorage.getItem("kevf_next_update")||0;
-  document.getElementById("aNext").textContent=n?new Date(n).toLocaleDateString("fr-FR"):"—";
-}
-window.refreshAdminUI=refreshAdminUI;
-
-/* ═══ AUDIT DE CORRELATION ═══ */
-window.runAudit=function(){
-  if(!window.KEVCorr){alog("correlation.js non charge",true);return;}
-  var btn=document.getElementById("btnAudit");
-  if(btn){btn.disabled=true;btn.textContent="Audit en cours...";}
-  try{
-    var a=KEVCorr.audit(getAppData());
-    lastAudit=a;
-    var g=document.getElementById("corrGauge");
-    g.style.width=Math.max(2,a.score)+"%";
-    g.className="gauge-fill"+(a.score<70?" danger":a.score<90?" warn":"");
-    document.getElementById("corrScore").textContent=a.score+"%";
-    document.getElementById("corrSummary").textContent=a.checks+" fiches verifiees - "+a.issues.length+" anomalie(s) - "+a.fixes.length+" correction(s) possible(s)";
-    try{localStorage.setItem("kevf_score",String(a.score));}catch(e){}
-    var byType={},byAction={};
-    a.issues.forEach(function(i){byType[i.type]=(byType[i.type]||0)+1;});
-    a.fixes.forEach(function(f){byAction[f.action]=(byAction[f.action]||0)+1;});
-    var colors={CODE_ORPHAN:"#ff3d57",MISATTRIB:"#ffa726",DEAD_RANGE:"#c17bff",MODEL_UNKNOWN:"#00d4ff",BRAND_MISSING:"#00e676"};
-    var labels={CODE_ORPHAN:"Codes orphelins",MISATTRIB:"Attribution erronee",DEAD_RANGE:"Plages mortes",MODEL_UNKNOWN:"Modeles inconnus",BRAND_MISSING:"Marques absentes"};
-    document.getElementById("corrTypes").innerHTML=Object.keys(byType).length?
-      Object.keys(byType).map(function(k){
-        return '<div class="bd-row"><span class="bd-dot" style="background:'+(colors[k]||"#8ba3c7")+'"></span>'+
-        '<span class="bd-lbl">'+(labels[k]||k)+'</span><b class="bd-n">'+byType[k]+'</b>'+
-        '<span class="bd-bar"><i style="width:'+Math.max(4,Math.min(100,byType[k]/Math.max(1,a.checks)*400))+'%;background:'+(colors[k]||"#8ba3c7")+'"></i></span><span class="bd-b"></span></div>';
-      }).join(""):'<p class="hint">Aucune anomalie — base saine.</p>';
-    var actionLabels={cleanCodes:"Codes orphelins retires",extendBrands:"Marques elargies aux reelles proprietes",clampRange:"Plages alignees sur la production",cleanModels:"Modeles inconnus retires",addBrand:"Marques ajoutees au catalogue"};
-    document.getElementById("corrFixes").innerHTML=Object.keys(byAction).length?
-      Object.keys(byAction).map(function(k){
-        return '<div class="kv-row"><span>'+(actionLabels[k]||k)+'</span><b class="chip chip-ok">'+byAction[k]+'</b></div>';
-      }).join(""):'<p class="hint">Rien a corriger.</p>';
-    document.getElementById("btnFix").disabled=!a.fixes.length;
-    alog("Audit : score "+a.score+"% - "+a.issues.length+" anomalie(s)");
-    a.issues.slice(0,30).forEach(function(i){alog("  ["+i.type+"] "+i.title+" : "+i.detail);});
-    if(a.issues.length>30)alog("  ... et "+(a.issues.length-30)+" autre(s)");
-  }catch(e){alog("Audit echoue : "+e.message,true);}
-  if(btn){btn.disabled=false;btn.textContent="🩻 Lancer l'audit de corrélation";}
-};
-window.applyAutoFix=async function(){
-  if(!lastAudit||!lastAudit.fixes.length){KEVUI.toast("Aucune correction en attente","warn");return;}
-  var base=getAppData();
-  var counts=KEVCorr.applyFixes(base,lastAudit.fixes);
-  var res=await saveAppData(base,{snapshot:true});
-  if(res.ok){
-    KEVUI.toast("Corrections appliquees et ecrites : "+
-      (counts.clampRange||0)+" plages + "+(counts.extendBrands||0)+" attributions + "+
-      (counts.cleanCodes||0)+" codes + "+(counts.addBrand||0)+" marques","ok",null,7000);
-    window.runAudit();refreshAdminUI();
-  }else KEVUI.toast("Corrections en memoire mais ecriture impossible","error");
-};
-
-/* ═══ LACUNES 2021-2027 ═══ */
-window.renderGaps=function(){
-  if(!window.KEVCorr)return;
-  var g=KEVCorr.gaps(getAppData());
-  var tb=document.getElementById("gapBody");
-  var rows=[];
-  g.yearGaps.forEach(function(y){
-    rows.push('<tr><td><span class="tag tag-critical">ANNEES SANS MOTEUR</span></td>'+
-      '<td><strong>'+y.brand+'</strong> '+y.model+'</td>'+
-      '<td>manque '+y.missing.join(", ")+' (prod. jusqu\'en '+y.lastYear+')</td>'+
-      '<td><button class="btn btn-sm btn-ghost" onclick="fillAdd(\''+y.brand.replace(/'/g,"\\'")+'\',\''+y.model.replace(/'/g,"\\'")+'\','+y.missing[0]+')">+ Pre-remplir</button></td></tr>');
-  });
-  g.missingEngines.forEach(function(m){
-    rows.push('<tr><td><span class="tag tag-high">CODE ORPHELIN</span></td>'+
-      '<td><strong>'+m.code+'</strong></td><td>cite par : '+m.from+'</td>'+
-      '<td><button class="btn btn-sm btn-ghost" onclick="fillAddCode(\''+m.code.replace(/'/g,"\\'")+'\')">+ Creer</button></td></tr>');
-  });
-  g.missingModels.forEach(function(m){
-    rows.push('<tr><td><span class="tag tag-medium">MODELE INCONNU</span></td>'+
-      '<td><strong>'+m.model+'</strong></td><td>marques declarees : '+m.brands+'</td><td>-</td></tr>');
-  });
-  tb.innerHTML=rows.length?rows.join(""):
-    '<tr><td colspan="4" class="empty">Aucune lacune 2021-2027 — catalogue complet ✔</td></tr>';
-  KEVUI.toast(g.yearGaps.length+g.missingEngines.length+g.missingModels.length+" lacune(s) detectee(s)",rows.length?"warn":"ok",null,5000);
-};
-window.fillAdd=function(brand,model,y){
-  document.getElementById("nBrand").value=brand;
-  document.getElementById("nModel").value=model;
-  document.getElementById("nY1").value=y;
-  document.getElementById("nY2").value=Math.min(2027,y+2);
-  document.getElementById("nBrand").focus();
-  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
-};
-window.fillAddCode=function(code){
-  document.getElementById("nCode").value=code;
-  document.getElementById("nBrand").focus();
-};
-window.runGapFill=function(){
-  if(typeof runGapFillFn==="function")runGapFillFn();
-};
-var runGapFillFn=window.runGapFill;
-window.runGapFill=async function(){
-  if(!(window.isAdmin&&isAdmin())){
-    if(window.requestAdminReauth){window.requestAdminReauth(function(){window.runGapFill();});return;}
-    KEVUI.toast("Session admin requise","warn");return;
-  }
-  if(!window.updaterGapFill){
-    if(window.runManualProjectSync){/* fallback */}
-  }
-  /* delegue a updater.js via hook */
-  if(window._gapFillImpl)window._gapFillImpl();
-  else KEVUI.toast("updater.js non charge","error");
-};
-
-window.refreshStoragePanel=function(){
-  if(typeof KEVStore==="undefined")return;
-  var s=KEVStore.stats(),F=KEVStore.fmtBytes;
-  var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=v;};
-  set("stMode",s.mode==="idb"?"IndexedDB":"localStorage");
-  document.getElementById("stMode").className="chip "+(s.mode==="idb"?"chip-ok":"chip-warn");
-  set("stGz",s.gzip?(s.fmt==="gz"?"gzip actif":"gzip pret"):"non supporte");
-  document.getElementById("stGz").className="chip "+(s.gzip?"chip-ok":"chip-warn");
-  set("stPersist",s.persistent?"accordee":"standard");
-  document.getElementById("stPersist").className="chip "+(s.persistent?"chip-ok":"");
-  set("stSaves",String(s.saves));
-  set("stLast",s.lastSave?new Date(s.lastSave).toLocaleTimeString("fr-FR"):"-");
-  set("stRaw",F(s.bytesRaw));set("stStored",F(s.bytesStored));
-  set("stRatio",s.ratio>0?"-"+s.ratio+"%":"-");
-  set("stFree",s.quota?F(Math.max(0,s.quota-s.usage)):"n/d");
-  var g=document.getElementById("stGauge");
-  g.style.width=Math.max(1.5,s.pct)+"%";
-  g.className="gauge-fill"+(s.pct>90?" danger":s.pct>70?" warn":"");
-  set("stPct",s.quota?s.pct.toFixed(s.pct<1?2:1)+"%":"-");
-  set("stQuota",s.quota?(F(s.usage)+" utilises sur "+F(s.quota)):"Quota non communique");
-  var bd=document.getElementById("stBreakdown");
-  bd.innerHTML=s.breakdown.map(function(r){
-    return '<div class="bd-row"><span class="bd-dot" style="background:'+r.color+'"></span>'+
-      '<span class="bd-lbl">'+r.label+'</span><b class="bd-n">'+r.count.toLocaleString("fr-FR")+'</b>'+
-      '<span class="bd-bar"><i style="width:'+Math.max(2,r.pct)+'%;background:'+r.color+'"></i></span>'+
-      '<span class="bd-b">'+F(r.bytes)+'</span></div>';
-  }).join("");
-  var al=document.getElementById("storageAlert");
-  if(s.mode!=="idb"){al.className="storage-alert";al.innerHTML="⚠ IndexedDB indisponible : repli localStorage. Exportez régulièrement la base.";}
-  else if(s.pct>90){al.className="storage-alert";al.innerHTML="⚠ Espace disque proche de la saturation ("+s.pct.toFixed(1)+"%). Lancez une compaction.";}
-  else al.className="storage-alert hidden";
-};
-
-async function doCompact(){
-  if(!window.runCompact){slog("app.js non charge",true);return;}
-  var r=await window.runCompact();
-  if(r.ok){slog("Compaction : "+KEVStore.fmtBytes(r.before)+" -> "+KEVStore.fmtBytes(r.after));refreshAdminUI();}
-  else slog("Compaction impossible : "+r.error,true);
-}
-async function doSnapshot(){
-  var r=await KEVStore.makeSnapshot();
-  if(r.ok){slog("Snapshot cree : "+KEVStore.fmtBytes(r.meta.bytes));KEVUI.toast("Snapshot cree","ok");}
-  else KEVUI.toast(r.error,"warn");
-}
-async function doRestore(){
-  var info=await KEVStore.snapshotInfo();
-  if(!info){KEVUI.toast("Aucun snapshot","warn");return;}
-  if(!confirm("Restaurer le snapshot du "+new Date(info.date).toLocaleString("fr-FR")+" ?"))return;
-  var r=await KEVStore.restoreSnapshot();
-  if(r.ok){slog("Snapshot restaure");refreshAdminUI();refreshStoragePanel();KEVUI.toast("Base restauree","ok");}
-  else KEVUI.toast("Restauration impossible : "+r.error,"error");
-}
-async function doPersist(){
-  var ok=await KEVStore.requestPersist();
-  refreshStoragePanel();
-  slog(ok?"Stockage persistant accorde":"Persistance refusee",!ok);
-}
-async function doWriteTest(){
-  var t=KEVUI.toast("Test ecriture 2 Mo...","load",null,0);
-  var r=await KEVStore.writeTest(2);t.close();
-  if(r.ok)slog("Test ecriture 2 Mo OK - "+r.ms+" ms ("+r.debit+" Mo/s)");
-  else slog("Test ecriture echoue : "+r.error,true);
-  refreshStoragePanel();
-}
-async function doWipeCaches(){
-  if(!confirm("Vider tous les caches applicatifs ? La base est conservee."))return;
-  if("caches"in window){var ns=await caches.keys();await Promise.all(ns.map(function(n){return caches.delete(n);}));}
-  KEVUI.toast("Caches vides - rechargement","ok",null,1500);
-  setTimeout(function(){location.reload();},900);
-}
-async function resetBase(){
-  if(!confirm("Reinitialiser toute la base stockee ?"))return;
-  if(!confirm("DERNIERE confirmation - imports et snapshots perdus."))return;
-  await KEVStore.wipe();
-  try{localStorage.removeItem("kevf_palier");localStorage.removeItem("kevf_last_update");}catch(e){}
-  KEVUI.toast("Base reinitialisee - rechargement","ok",null,1500);
-  setTimeout(function(){location.reload();},900);
-}
-
-function renderTiers(filter){
-  if(!window.getTiers)return;
-  var tiers=getTiers(),tb=document.getElementById("tierBody");
-  var list=filter==="all"?tiers:tiers.filter(function(t){return t.status===filter;});
-  if(!list.length){tb.innerHTML='<tr><td colspan="4" class="empty">Aucun tiers dans cette categorie</td></tr>';return;}
-  var ic={pending:"⏳",approved:"✅",refused:"❌",revoked:"🚫"};
-  tb.innerHTML=list.map(function(t){
-    var act="";
-    if(t.status==="pending")act='<button class="btn btn-sm btn-success" onclick="setTier(\''+t.name+'\',\'approved\')">✓ Autoriser</button> <button class="btn btn-sm btn-danger" onclick="setTier(\''+t.name+'\',\'refused\')">✗ Refuser</button>';
-    else if(t.status==="approved")act='<button class="btn btn-sm btn-warning" onclick="setTier(\''+t.name+'\',\'revoked\')">🚫 Révoquer</button>';
-    else act='<button class="btn btn-sm btn-success" onclick="setTier(\''+t.name+'\',\'approved\')">✓ Ré-autoriser</button>';
-    return '<tr><td><strong>'+t.name+'</strong></td><td>'+new Date(t.date).toLocaleString("fr-FR")+'</td><td>'+ic[t.status]+' '+t.status+'</td><td>'+act+'</td></tr>';
-  }).join("");
-}
-function setTier(name,status){
-  var tiers=getTiers(),t=null;
-  for(var i=0;i<tiers.length;i++){if(tiers[i].name===name){t=tiers[i];break;}}
-  if(t){t.status=status;saveTiers(tiers);renderTiers("all");KEVUI.toast(name+" -> "+status,"ok",null,2400);}
-}
-function revokeAll(){
-  if(!confirm("Revoquer TOUS les acces tiers autorises ?"))return;
-  saveTiers(getTiers().map(function(t){return t.status==="approved"?Object.assign({},t,{status:"revoked"}):t;}));
-  renderTiers("all");KEVUI.toast("Tous les acces tiers revoques","warn");
-}
-function broadcastUpdate(){
-  var n=getTiers().filter(function(t){return t.status==="approved";}).length;
-  if(!n){KEVUI.toast("Aucun tiers autorise.","warn");return;}
-  localStorage.setItem("kevf_broadcast",String(Date.now()));
-  localStorage.setItem("kevf_broadcast_palier",localStorage.getItem("kevf_palier")||"0");
-  refreshAdminUI();KEVUI.toast("Diffusion envoyee a "+n+" tiers","ok",null,5000);
-}
-function toggleAuto(){localStorage.setItem("kevf_auto_update",String(document.getElementById("autoToggle").checked));}
-function setEcg(v){localStorage.setItem("kevf_ecg_color",v);location.reload();}
-function uploadWP(file){
-  if(!file)return;
-  if(file.size>2.5*1024*1024){KEVUI.toast("Image trop lourde (max 2,5 Mo)","warn");return;}
-  var r=new FileReader();
-  r.onload=function(e){
-    try{localStorage.setItem("kevf_wallpaper",e.target.result);}catch(x){KEVUI.toast("Image trop lourde pour le stockage local","error");return;}
-    document.body.style.setProperty("--wallpaper-url","url("+e.target.result+")");
-    document.body.classList.add("custom-wallpaper");KEVUI.toast("Fond applique","ok");};
-  r.readAsDataURL(file);
-}
-function removeWP(){localStorage.removeItem("kevf_wallpaper");document.body.classList.remove("custom-wallpaper");}
-
-async function addEngine(){
-  var v=function(id){return document.getElementById(id).value.trim();};
-  var brand=v("nBrand"),model=v("nModel"),y1=+v("nY1"),y2=+v("nY2"),power=+v("nCh");
-  if(!brand||!model||!y1||!y2||!power){KEVUI.toast("Marque, modele, annees et puissance requis","warn");return;}
-  var d=getAppData();
-  if(!d.brands.find(function(b){return b.name===brand;}))d.brands.push({name:brand,origin:"EU"});
-  if(!d.models.find(function(m){return m.brand===brand&&m.name===model;}))d.models.push({brand:brand,name:model});
-  d.engines.push({id:d.engines.length,brand:brand,model:model,y1:Math.min(y1,y2),y2:Math.max(y1,y2),
-    displacement:v("nDisp"),capacity:+v("nCc")||0,power:power,kw:Math.round(power*0.7355),code:v("nCode"),energy:v("nEnergy")});
-  var r=await saveAppData(d,{});
-  incrementPalier();refreshAdminUI();
-  KEVUI.toast(r.ok?"Motorisation ajoutee et ecriteee":"Ajoutee en memoire - ecriture disque impossible",r.ok?"ok":"error");
-  ["nBrand","nModel","nY1","nY2","nDisp","nCc","nCh","nCode"].forEach(function(id){document.getElementById(id).value="";});
-}
-async function addFault(){
-  var v=function(id){return document.getElementById(id).value.trim();};
-  if(!v("fTitle")){KEVUI.toast("Titre requis","warn");return;}
-  var d=getAppData();
-  d.faults.push({id:"man-"+Date.now(),title:v("fTitle"),type:v("fType"),severity:v("fSev"),
-    yearStart:+v("fY1")||2005,yearEnd:+v("fY2")||2027,
-    brands:v("fBrands")?v("fBrands").split(",").map(function(s){return s.trim();}):[],
-    engineCodes:v("fCodes")?v("fCodes").split(",").map(function(s){return s.trim();}):[],models:[],
-    symptoms:v("fSym"),causes:[],steps:v("fSteps")?v("fSteps").split("\n"):[],
-    dtcs:v("fDtc")?v("fDtc").split(",").map(function(s){return s.trim().toUpperCase();}):[],
-    organs:[],sources:v("fSrc")?[v("fSrc")]:[],interval:""});
-  var r=await saveAppData(d,{});
-  incrementPalier();refreshAdminUI();
-  KEVUI.toast(r.ok?"Fiche enregistree":"Fiche en memoire - ecriture disque impossible",r.ok?"ok":"error");
-  ["fTitle","fSym","fSteps","fDtc","fSrc","fBrands","fCodes"].forEach(function(id){document.getElementById(id).value="";});
-}
-
-/* ═══ BOOT ═══ */
-refreshAdminUI();renderTiers("all");updateSessionBadge();
-document.getElementById("ecgSelect").value=localStorage.getItem("kevf_ecg_color")||"water";
-document.getElementById("autoToggle").checked=localStorage.getItem("kevf_auto_update")!=="false";
-if(window.KEV_READY){
-  window.KEV_READY.then(function(){
-    refreshAdminUI();refreshStoragePanel();
-    var s=KEVStore.stats();
-    slog("Moteur : "+(s.mode==="idb"?"IndexedDB binaire":"localStorage")+" - compression "+(s.gzip?"disponible":"indisponible"));
-    slog("Base : "+KEVStore.fmtBytes(s.bytesRaw)+" brute -> "+KEVStore.fmtBytes(s.bytesStored)+" ecrite"+(s.ratio>0?" (-"+s.ratio+"%)":""));
-    if(window.KEVCorr)runAudit();
-    if(!isAdmin())requestAdminReauth(function(){refreshAdminUI();refreshStoragePanel();});
-  }).catch(function(e){slog("KEV_READY : "+e.message,true);});
-}else{
-  slog("app.js non charge - rechargement force...",true);
-  setTimeout(function(){location.reload();},1200);
-}
-</script>
 </body>
 </html>
