@@ -12,7 +12,23 @@
 <div class="sea-bg" aria-hidden="true"></div>
 <canvas id="ecgCanvas" aria-hidden="true"></canvas>
 
-<div class="screen">
+<!-- ÉCRAN DE SECOURS SI NON ADMIN -->
+<div id="adminLockScreen" class="screen hidden" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;">
+  <div class="login-card" style="max-width:400px;text-align:center;">
+    <h2 style="color:var(--acc);margin-bottom:10px;">🔒 Accès Administrateur</h2>
+    <p class="hint" style="margin-bottom:20px;">Votre session n'a pas été reconnue.<br>Veuillez vous identifier pour accéder à la console.</p>
+    <div class="form-group">
+      <label>Mot de passe Admin</label>
+      <input type="password" id="lockAdminPwd" placeholder="••••••••" autocomplete="new-password" style="text-align:center;">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="unlockAdminConsole()">Déverrouiller la Console</button>
+    <p id="lockStatus" class="status" style="margin-top:10px;"></p>
+    <button class="btn btn-ghost" style="margin-top:15px;width:100%;" onclick="location.href='index.html'">← Retour à l'accueil</button>
+  </div>
+</div>
+
+<!-- CONTENU PRINCIPAL (Caché par défaut tant que non vérifié) -->
+<div id="adminMainContent" class="screen hidden">
 <header class="app-header">
   <div class="header-left"><span class="logo-mini">⚙️</span><h2>Console Admin</h2></div>
   <div class="header-right">
@@ -98,26 +114,61 @@
 <script>
 "use strict";
 
-// ═══ GARDE ADMIN CORRIGÉE : ATTEND KEV_READY ═══
-window.addEventListener('DOMContentLoaded', async function() {
-  // On attend que app.js ait initialisé KEV_READY et isUserAdmin
-  if(window.KEV_READY) {
-    await window.KEV_READY;
-  }
+// ═══ LOGIQUE DE DÉVERROUILLAGE SÉCURISÉ ═══
+function checkAdminAccess() {
+  // 1. Vérification synchrone immédiate via localStorage
+  var isAdmin = false;
+  try {
+    var s = JSON.parse(localStorage.getItem("kevf_session"));
+    if(s && s.type === "admin") isAdmin = true;
+  } catch(e){}
   
-  // Vérification stricte après initialisation
-  if(!(window.isAdmin && window.isAdmin())){
-    alert("Accès réservé à l'Administrateur. Veuillez vous connecter.");
-    location.href="index.html";
-    return;
+  // 2. Fallback sur la variable globale si app.js a déjà chargé
+  if(!isAdmin && window.isAdmin && window.isAdmin()) isAdmin = true;
+
+  if(isAdmin) {
+    // Accès autorisé : afficher le contenu, cacher le lock
+    document.getElementById("adminLockScreen").style.display = "none";
+    document.getElementById("adminMainContent").classList.remove("hidden");
+    initAdminUI();
+  } else {
+    // Accès refusé : afficher le lock, cacher le contenu
+    document.getElementById("adminLockScreen").style.display = "flex";
+    document.getElementById("adminMainContent").classList.add("hidden");
   }
+}
 
-  // Initialisation UI Admin
-  if(window.refreshAdminUI) refreshAdminUI();
-  if(window.refreshStoragePanel) refreshStoragePanel();
-  if(window.runGapAnalysis) runGapAnalysis();
-});
+function unlockAdminConsole() {
+  var pwd = document.getElementById("lockAdminPwd").value;
+  var status = document.getElementById("lockStatus");
+  
+  if(pwd === "Kevin83600") {
+    // Force la session admin
+    if(window.openAdminSession) window.openAdminSession();
+    else {
+      localStorage.setItem("kevf_session", JSON.stringify({type:"admin", ts:Date.now()}));
+      if(window.isAdmin) window.isAdmin = function(){return true;};
+    }
+    status.className = "status success";
+    status.textContent = "Accès accordé. Chargement...";
+    setTimeout(function(){
+      location.reload(); // Recharge pour initialiser proprement l'UI
+    }, 800);
+  } else {
+    status.className = "status error";
+    status.textContent = "Mot de passe incorrect.";
+    document.getElementById("lockAdminPwd").classList.add("shake");
+    setTimeout(function(){document.getElementById("lockAdminPwd").classList.remove("shake");}, 400);
+  }
+}
 
+function initAdminUI() {
+  if(window.refreshAdminUI) window.refreshAdminUI();
+  if(window.refreshStoragePanel) window.refreshStoragePanel();
+  if(window.runGapAnalysis) window.runGapAnalysis();
+}
+
+// ═══ FONCTIONS UI ADMIN ═══
 function refreshAdminUI(){
   var d=getAppData();
   var set=function(id,v){var el=document.getElementById(id);if(el)el.textContent=(+v).toLocaleString("fr-FR");};
@@ -156,6 +207,18 @@ function broadcastUpdate(){
   alert("Diffusion validée ! Les tiers recevront la MAJ au prochain lancement.");
   refreshAdminUI();
 }
+
+// ═══ DÉMARRAGE ═══
+// On attend que le DOM soit prêt, puis on vérifie l'accès
+document.addEventListener("DOMContentLoaded", function() {
+  // Petit délai pour laisser app.js initialiser KEV_READY si nécessaire
+  setTimeout(checkAdminAccess, 100);
+});
+
+// Sécurité : si app.js met du temps, on revérifie après son chargement complet
+window.addEventListener("load", function() {
+  setTimeout(checkAdminAccess, 500);
+});
 </script>
 </body>
 </html>
